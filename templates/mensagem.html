@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block conteudo %}
+  <section class="painel" aria-labelledby="titulo-mensagem">
+    <h1 id="titulo-mensagem">{{ titulo }}</h1>
+    {% for texto in textos %}
+      <p>{{ texto }}</p>
+    {% endfor %}
+    {% if botao %}
+      <form method="post">
+        <button type="submit">{{ botao }}</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

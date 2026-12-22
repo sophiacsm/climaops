@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import vazio, atribuicao with context %}
+{% block titulo %}Comparar localidades{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><div><h1>Comparar localidades</h1><p class="suave">Escolha até {{ maximo }} localidades para ver lado a lado.</p></div></div>
+<section class="painel">
+  <form method="get" action="{{ url_for('locais.comparar') }}">
+    <fieldset><legend>Localidades</legend>
+      <div class="opcoes">{% for l in opcoes %}<label><input type="checkbox" name="id" value="{{ l['id'] }}" {% if l['id'] in ids %}checked{% endif %}> {{ l['nome'] }}</label>{% endfor %}</div>
+    </fieldset>
+    <div class="botoes" style="margin-top:10px"><button type="submit">Comparar</button></div>
+  </form>
+</section>
+{% if escolhidas %}
+<section class="painel">
+  <div class="tabela"><table>
+    <thead><tr><th scope="col">Indicador</th>{% for d in escolhidas %}<th scope="col" class="num">{{ d.localidade['nome'] }}<br><span class="suave">{{ d.localidade['cidade_nome'] }}</span></th>{% endfor %}</tr></thead>
+    <tbody>
+      <tr><th scope="row">Última coleta</th>{% for d in escolhidas %}<td class="num">{{ d.coleta_idade_min|idade }}{% if d.desatualizado %} (desatualizada){% endif %}</td>{% endfor %}</tr>
+      {% for rotulo, campo, unidade, casas in [('Máxima hoje', 'tempmax', '°C', 1), ('Mínima hoje', 'tempmin', '°C', 1), ('Chuva hoje', 'precip', 'mm', 1), ('Probabilidade de chuva', 'precipprob', '%', 0), ('Rajadas', 'windgust', 'km/h', 0), ('Índice UV', 'uvindex', '', 0), ('Risco de tempo severo', 'severerisk', '', 0)] %}
+      <tr><th scope="row">{{ rotulo }}</th>{% for d in escolhidas %}<td class="num">{{ d.hoje[campo]|fmt(unidade, casas) if d.hoje else '—' }}</td>{% endfor %}</tr>
+      {% endfor %}
+      <tr><th scope="row">Máxima dos próximos 7 dias</th>{% for d in escolhidas %}{% set v = d.dias15[:7]|map(attribute='tempmax')|reject('none')|list %}<td class="num">{{ (v|max)|fmt('°C') if v else '—' }}</td>{% endfor %}</tr>
+      <tr><th scope="row">Chuva somada em 7 dias</th>{% for d in escolhidas %}{% set v = d.dias15[:7]|map(attribute='precip')|reject('none')|list %}<td class="num">{{ (v|sum)|fmt('mm') if v else '—' }}</td>{% endfor %}</tr>
+    </tbody>
+  </table></div>
+  {{ atribuicao() }}
+</section>
+{% elif not opcoes %}
+<section class="painel">{{ vazio("Nenhuma localidade ativa para comparar", "", "local", url_for('locais.nova'), "Cadastrar localidade") }}</section>
+{% endif %}
+{% endblock %}

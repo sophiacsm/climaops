@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}Administração{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>Administração</h1></div>
+{% include "admin/_abas.html" %}
+<div class="indicadores">
+  <a class="indicador" href="{{ url_for('admin.lista_contas') }}"><span class="rotulo">Contas</span><div class="valor">{{ resumo.contas }}</div></a>
+  <a class="indicador" href="{{ url_for('admin.assinantes') }}"><span class="rotulo">Assinantes confirmados</span><div class="valor">{{ resumo.assinantes }}</div></a>
+  <a class="indicador" href="{{ url_for('admin.regras') }}"><span class="rotulo">Regras de risco ativas</span><div class="valor">{{ resumo.regras }}</div></a>
+  <a class="indicador" href="{{ url_for('admin.fila', status='pendente') }}"><span class="rotulo">Na fila de envio</span><div class="valor">{{ resumo.fila.get('pendente', 0) }}</div><span class="detalhe">{{ resumo.fila.get('falha', 0) }} falha(s) · {{ resumo.fila.get('incerta', 0) }} incerta(s)</span></a>
+</div>
+<section class="painel">
+  <h2>Rotinas agendadas</h2>
+  <p>Para o monitoramento funcionar sozinho, agende no cron (Linux/macOS) ou no Agendador de Tarefas (Windows):</p>
+  <div class="tabela"><table><thead><tr><th scope="col">Comando</th><th scope="col">Frequência sugerida</th><th scope="col">O que faz</th></tr></thead><tbody>
+    <tr><td><code>python main.py --todas</code></td><td>a cada 1–3 horas</td><td>Atualiza a previsão das cidades acompanhadas e reclassifica os eventos.</td></tr>
+    <tr><td><code>python main.py --notificacoes</code></td><td>a cada 15 minutos</td><td>Gera os boletins do dia e envia a fila de notificações.</td></tr>
+    <tr><td><code>python main.py --observacoes</code></td><td>1 vez por dia</td><td>Busca as observações dos dias passados, para medir a precisão.</td></tr>
+  </tbody></table></div>
+</section>
+{% endblock %}

@@ -1,0 +1,82 @@
+<!doctype html>
+{% from "_macros.html" import icone with context %}
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>{% block titulo %}Painel{% endblock %} · {{ nome_app }}</title>
+  <script src="{{ url_for('static', filename='tema.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  {% block cabeca %}{% endblock %}
+</head>
+<body>
+{% include "_icones.html" %}
+{% if conta %}
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<div class="estrutura">
+  <aside class="lateral" id="lateral" aria-label="Navegação principal">
+    <a class="marca" href="{{ url_for('painel.inicio') }}">
+      <span class="marca-simbolo">{{ icone('nuvem') }}</span>
+      <span><strong>{{ nome_app }}</strong><small>Inteligência Climática Operacional</small></span>
+    </a>
+    <nav>
+      <ul class="navegacao">
+        {% for item in menu() %}
+          <li>
+            <a href="{{ url_for(item.endpoint) }}" {% if item.ativo %}aria-current="page"{% endif %} title="{{ item.rotulo }}">
+              {{ icone(item.icone) }}<span class="rotulo-menu">{{ item.rotulo }}</span>
+              {% if item.endpoint == 'notif.central' %}
+                {% set total = nao_lidas() %}
+                {% if total %}<span class="contador" aria-label="{{ total }} não lidas">{{ total }}</span><span class="ponto-contador" aria-hidden="true"></span>{% endif %}
+              {% endif %}
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </nav>
+    <div class="lateral-rodape">
+      {{ nome_app }} {{ versao }}{% if conta.pode('saude') %} · <a href="{{ url_for('painel_saude') }}">Saúde do sistema</a>{% endif %}<br>
+      <a href="{{ atribuicao_url }}">{{ atribuicao_texto }}</a>
+    </div>
+  </aside>
+  <div class="principal">
+    <header class="topo">
+      <button type="button" class="icone-botao" id="alternar-lateral" aria-controls="lateral" aria-expanded="true" title="Mostrar ou recolher o menu">{{ icone('menu') }}<span class="oculto">Menu</span></button>
+      <div class="topo-acoes">
+        <button type="button" class="icone-botao" id="alternar-tema" aria-pressed="false" title="Alternar modo escuro">{{ icone('lua') }}<span class="oculto">Modo escuro</span></button>
+        <a class="usuario" href="{{ url_for('notif.minha_conta') }}" title="Minha conta">{{ conta.nome }} · {{ conta.rotulo_papel }}</a>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="secundario pequeno">{{ icone('sair') }} Sair</button>
+        </form>
+      </div>
+    </header>
+    <main class="conteudo" id="conteudo">
+      {% for categoria, mensagem in get_flashed_messages(with_categories=true) %}
+        <div class="mensagem {{ categoria }}" role="status">{{ mensagem }}</div>
+      {% endfor %}
+      {% block conteudo %}{% endblock %}
+    </main>
+    <footer class="rodape">
+      O {{ nome_app }} apoia decisões e não substitui os órgãos oficiais de meteorologia e de proteção e defesa civil.
+      · <a href="{{ atribuicao_url }}">{{ atribuicao_texto }}</a>
+    </footer>
+  </div>
+</div>
+{% else %}
+<main class="avulsa" id="conteudo">
+  <a class="marca" href="{{ url_for('login') }}">
+    <span class="marca-simbolo">{{ icone('nuvem') }}</span>
+    <span><strong>{{ nome_app }}</strong><small>Inteligência Climática Operacional</small></span>
+  </a>
+  {% for categoria, mensagem in get_flashed_messages(with_categories=true) %}
+    <div class="mensagem {{ categoria }}" role="status">{{ mensagem }}</div>
+  {% endfor %}
+  {% block conteudo_avulso %}{{ self.conteudo() }}{% endblock %}
+</main>
+{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

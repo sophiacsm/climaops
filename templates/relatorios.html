@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icone, atribuicao with context %}
+{% block titulo %}Relatórios{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><div><h1>Relatórios</h1><p class="suave">Exportações em CSV (abre no Excel) e PDF. Todos levam a atribuição da fonte dos dados.</p></div></div>
+<form class="filtros" method="get" action="{{ url_for('historico.relatorios_tela') }}">
+  <div class="campo"><label for="desde">De</label><input id="desde" name="desde" type="date" value="{{ desde }}"></div>
+  <div class="campo"><label for="ate">Até</label><input id="ate" name="ate" type="date" value="{{ ate }}"></div>
+  <button type="submit" class="secundario">Aplicar período</button>
+</form>
+<div class="grade grade-3">
+  <section class="painel">
+    <h2>{{ icone('risco') }} Riscos dos eventos</h2>
+    <p class="suave pequeno">Eventos do período com a classificação, os fatores e o monitoramento.</p>
+    <div class="botoes"><a class="botao secundario" href="{{ url_for('historico.baixar', tipo='riscos', formato='csv', desde=desde, ate=ate) }}">CSV</a><a class="botao secundario" href="{{ url_for('historico.baixar', tipo='riscos', formato='pdf', desde=desde, ate=ate) }}">PDF</a></div>
+  </section>
+  {% for c in cidades %}
+  <section class="painel">
+    <h2>{{ icone('grafico') }} Precisão · {{ c.nome }}</h2>
+    <p class="suave pequeno">Erro e viés por antecedência e Brier da chuva, só com observações reais.</p>
+    <div class="botoes">
+      <a class="botao secundario" href="{{ url_for('historico.baixar', tipo='precisao', formato='csv', cidade=c.id, desde=desde, ate=ate) }}">CSV</a>
+      <a class="botao secundario" href="{{ url_for('historico.baixar', tipo='precisao', formato='pdf', cidade=c.id, desde=desde, ate=ate) }}">PDF</a>
+      <a class="botao secundario" href="{{ url_for('historico.baixar', tipo='versoes', formato='csv', cidade=c.id, desde=desde, ate=ate) }}">Versões (CSV)</a>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+<p class="suave pequeno">Os relatórios são para uso interno da sua organização. Os termos da Visual Crossing não permitem redistribuir publicamente os dados brutos.</p>
+{{ atribuicao() }}
+{% endblock %}

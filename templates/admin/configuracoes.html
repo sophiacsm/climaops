@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Configurações{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><div><h1>Configurações</h1><p class="suave">Ajustes gerais editáveis pela interface. Chaves de API, SMTP e senhas ficam só no arquivo .env do servidor.</p></div></div>
+{% include "admin/_abas.html" %}
+<section class="painel">
+  <form class="formulario" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for chave, (descricao, padrao) in descricoes.items() %}
+      <div class="campo largo"><label for="{{ chave }}">{{ descricao }}</label><input id="{{ chave }}" name="{{ chave }}" maxlength="200" value="{{ valores[chave] }}"><span class="ajuda">Padrão: {{ padrao or '(vazio)' }}</span></div>
+    {% endfor %}
+    <div class="botoes largo"><button type="submit">Salvar</button></div>
+  </form>
+</section>
+{% endblock %}

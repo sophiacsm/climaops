@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icone, selo_risco, vazio with context %}
+{% block titulo %}Localidades{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <div><h1>Localidades</h1><p class="suave">Os locais onde suas atividades acontecem. A previsão é obtida uma vez por cidade e compartilhada.</p></div>
+  <div class="botoes">
+    {% if total > 1 %}<a class="botao secundario" href="{{ url_for('locais.comparar') }}">Comparar</a>{% endif %}
+    <a class="botao secundario" href="{{ url_for('locais.mapa') }}">{{ icone('mapa') }} Mapa</a>
+    <a class="botao" href="{{ url_for('locais.nova') }}">{{ icone('mais') }} Nova localidade</a>
+  </div>
+</div>
+{% if total %}
+<nav class="pilulas" aria-label="Filtrar por categoria">
+  <a href="{{ url_for('locais.lista') }}" {% if not categoria %}aria-current="true"{% endif %}>Todas</a>
+  {% for chave, rotulo in categorias.items() %}<a href="{{ url_for('locais.lista', categoria=chave) }}" {% if categoria == chave %}aria-current="true"{% endif %}>{{ rotulo }}</a>{% endfor %}
+</nav>
+{% endif %}
+<section class="painel">
+{% if itens %}
+  <div class="tabela">
+    <table>
+      <thead><tr><th scope="col">Localidade</th><th scope="col">Categoria</th><th scope="col">Cidade</th><th scope="col">Hoje</th><th scope="col">Pior risco nos eventos</th><th scope="col">Situação</th><th scope="col"><span class="oculto">Ações</span></th></tr></thead>
+      <tbody>
+      {% for item in itens %}{% set l = item.l %}
+        <tr>
+          <td><a href="{{ url_for('locais.detalhe', localidade_id=l['id']) }}"><strong>{{ l['nome'] }}</strong></a>{% if l['favorita'] %} <span title="Favorita">★<span class="oculto"> favorita</span></span>{% endif %}
+            {% if l['conta_id'] != conta.id %}<div class="suave pequeno">de {{ l['dono_nome'] }}</div>{% endif %}</td>
+          <td>{{ categorias.get(l['categoria'], l['categoria']) }}</td>
+          <td>{{ l['cidade_nome'] }}</td>
+          <td>{% if item.hoje %}{{ item.hoje['icon']|icone }} {{ item.hoje['tempmin']|fmt(casas=0) }}–{{ item.hoje['tempmax']|fmt('°C', 0) }} · chuva {{ item.hoje['precipprob']|fmt('%', 0) }}{% else %}<span class="suave">sem previsão para hoje</span>{% endif %}</td>
+          <td>{% if item.risco %}{{ selo_risco(item.risco) }}{% else %}<span class="suave">—</span>{% endif %}</td>
+          <td>{{ 'Ativa' if l['ativa'] else 'Pausada' }}</td>
+          <td class="acoes">
+            <form method="post" action="{{ url_for('locais.alternar', localidade_id=l['id'], campo='favorita') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="voltar" value="lista">
+              <button type="submit" class="secundario pequeno">{{ 'Desfavoritar' if l['favorita'] else 'Favoritar' }}</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% elif total %}
+  {{ vazio("Nenhuma localidade nesta categoria", "", "local") }}
+{% else %}
+  {{ vazio("Nenhuma localidade cadastrada", "Cadastre a escola, a empresa, o local do evento ou a propriedade rural que você quer acompanhar.", "local", url_for('locais.nova'), "Cadastrar localidade") }}
+{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% from "_macros.html" import icone with context %}
+<section class="painel" aria-labelledby="titulo-resultado">
+  <h2 id="titulo-resultado">{{ consulta.nome }}</h2>
+  <p class="suave pequeno">
+    {{ consulta.latitude|fmt(casas=4) }}, {{ consulta.longitude|fmt(casas=4) }}
+    · {{ consulta.timezone or '—' }}
+    {% if conta.pode('assinantes') %}· <a href="{{ url_for('baixar_json', nome=consulta.arquivo) }}">Baixar o JSON salvo</a>{% endif %}
+  </p>
+  <p class="pequeno">
+    Dados coletados em {{ consulta.coletado_em.strftime('%d/%m/%Y às %H:%M') }}
+    ({% if consulta.idade_min < 1 %}agora há pouco{% else %}há {{ consulta.idade_min }} min{% endif %}).
+  </p>
+  {% if consulta.desatualizado %}
+    <div class="mensagem aviso" role="status">
+      Atenção: estes dados têm mais de {{ consulta.idade_min // 60 }} horas e podem não refletir a previsão atual.
+    </div>
+  {% endif %}
+
+  <h3>Condições atuais{% if consulta.atual.datetime %} às {{ consulta.atual.datetime|hora }} (hora local da cidade){% endif %}</h3>
+  {% if consulta.atual.velha %}
+    <div class="mensagem aviso" role="status">A observação mais recente fornecida pela API é de {{ consulta.atual.idade_min|idade }}. Ela pode não representar o tempo agora.</div>
+  {% endif %}
+  <p class="condicao">{{ consulta.atual.icon|icone }} {{ consulta.atual.conditions or '—' }}</p>
+  <dl class="numeros">
+    <div><dt>Temperatura</dt><dd>{{ consulta.atual.temp|fmt('°C') }}</dd></div>
+    <div><dt>Sensação</dt><dd>{{ consulta.atual.feelslike|fmt('°C') }}</dd></div>
+    <div><dt>Umidade</dt><dd>{{ consulta.atual.humidity|fmt('%', 0) }}</dd></div>
+    <div><dt>Vento</dt><dd>{{ consulta.atual.windspeed|fmt('km/h') }}</dd></div>
+    <div><dt>Rajada</dt><dd>{{ consulta.atual.windgust|fmt('km/h') }}</dd></div>
+    <div><dt>Índice UV</dt><dd>{{ consulta.atual.uvindex|fmt(casas=0) }}</dd></div>
+    <div><dt>Nascer do sol</dt><dd>{{ consulta.atual.sunrise|hora }}</dd></div>
+    <div><dt>Pôr do sol</dt><dd>{{ consulta.atual.sunset|hora }}</dd></div>
+  </dl>
+
+  <h3>Hoje</h3>
+  {% if consulta.hoje %}
+    <p>{{ consulta.hoje.description or 'Descrição não disponível.' }}</p>
+  {% else %}
+    <p class="suave">A previsão de hoje não está nestes dados. Consulte de novo para atualizar.</p>
+  {% endif %}
+
+  <h3>Alertas ativos</h3>
+  {% if consulta.alertas %}
+    <ul class="alertas">
+      {% for alerta in consulta.alertas %}
+        <li class="{{ 'oficial' if alerta.oficial }}">
+          {% if alerta.oficial %}
+            <span class="rotulo">Aviso oficial{% if alerta.link %} · origem: {{ alerta.link|origem }}{% endif %}</span><br>
+          {% else %}
+            <span class="rotulo">Alerta calculado pelo sistema · não é aviso oficial</span><br>
+          {% endif %}
+          <strong>{{ alerta.titulo }}</strong> <span class="suave pequeno">({{ alerta.periodo }})</span><br>
+          {{ alerta.mensagem }}
+          {% if alerta.link %}<a href="{{ alerta.link }}" rel="noopener noreferrer" target="_blank">Mais informações</a>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="suave">Nenhum alerta ativo.</p>
+  {% endif %}
+  <p class="suave pequeno">{{ aviso_orgaos }}</p>
+
+  <h3>Previsão de {{ consulta.dias|length }} dias</h3>
+  <div class="tabela" tabindex="0" role="region" aria-label="Previsão diária">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Data</th><th scope="col">Condição</th><th scope="col" class="num">Máx. °C</th>
+          <th scope="col" class="num">Mín. °C</th><th scope="col" class="num">Média °C</th><th scope="col" class="num">Sensação °C</th>
+          <th scope="col" class="num">Umidade</th><th scope="col" class="num">Chuva mm</th><th scope="col" class="num">Prob.</th>
+          <th scope="col">Tipo</th><th scope="col" class="num">Vento km/h</th><th scope="col" class="num">Rajada km/h</th>
+          <th scope="col" class="num">UV</th><th scope="col" class="num">Risco</th><th scope="col">Sol</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for dia in consulta.dias %}
+        <tr>
+          <td>{{ dia.datetime|data_curta }}</td>
+          <td class="condicoes">{{ dia.icon|icone }} {{ dia.conditions or '—' }}</td>
+          <td class="num">{{ dia.tempmax|fmt }}</td><td class="num">{{ dia.tempmin|fmt }}</td>
+          <td class="num">{{ dia.temp|fmt }}</td><td class="num">{{ dia.feelslike|fmt }}</td>
+          <td class="num">{{ dia.humidity|fmt('%', 0) }}</td><td class="num">{{ dia.precip|fmt }}</td>
+          <td class="num">{{ dia.precipprob|fmt('%', 0) }}</td><td>{{ dia.preciptype|tipo_precipitacao }}</td>
+          <td class="num">{{ dia.windspeed|fmt }}</td><td class="num">{{ dia.windgust|fmt }}</td>
+          <td class="num">{{ dia.uvindex|fmt(casas=0) }}</td><td class="num">{{ dia.severerisk|fmt(casas=0) }}</td>
+          <td>{{ dia.sunrise|hora }} – {{ dia.sunset|hora }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="atribuicao"><a href="{{ atribuicao_url }}">{{ atribuicao_texto }}</a></p>
+</section>

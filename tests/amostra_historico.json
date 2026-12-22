@@ -1,0 +1,86 @@
+{
+ "queryCost": 3,
+ "latitude": -21.7654,
+ "longitude": -43.3487,
+ "resolvedAddress": "Juiz de Fora, MG, Brasil",
+ "address": "Juiz de Fora,BR",
+ "timezone": "America/Sao_Paulo",
+ "tzoffset": -3.0,
+ "days": [
+  {
+   "datetime": "2026-12-19",
+   "datetimeEpoch": 1797649200,
+   "tempmax": 30.0,
+   "tempmin": 19.8,
+   "temp": 23.4,
+   "feelslike": 23.8,
+   "humidity": 81.8,
+   "precip": 3.1,
+   "precipprob": 100.0,
+   "preciptype": [
+    "rain"
+   ],
+   "windgust": 33.5,
+   "windspeed": 16.6,
+   "visibility": 18.6,
+   "uvindex": 10.0,
+   "severerisk": 100.0,
+   "sunrise": "05:06:49",
+   "sunset": "18:34:26",
+   "conditions": "Chuva, Parcialmente nublado",
+   "description": "Parcialmente nublado ao longo do dia com chuva.",
+   "icon": "rain",
+   "source": "obs"
+  },
+  {
+   "datetime": "2026-12-20",
+   "datetimeEpoch": 1797735600,
+   "tempmax": 30.0,
+   "tempmin": 19.5,
+   "temp": 22.6,
+   "feelslike": 22.7,
+   "humidity": 81.8,
+   "precip": 4.8,
+   "precipprob": 100.0,
+   "preciptype": [
+    "rain"
+   ],
+   "windgust": 64.8,
+   "windspeed": 27.7,
+   "visibility": 17.1,
+   "uvindex": 10.0,
+   "severerisk": 100.0,
+   "sunrise": "05:07:17",
+   "sunset": "18:34:57",
+   "conditions": "Chuva, Parcialmente nublado",
+   "description": "Parcialmente nublado ao longo do dia com chuva.",
+   "icon": "rain",
+   "source": "obs"
+  },
+  {
+   "datetime": "2026-12-21",
+   "datetimeEpoch": 1797822000,
+   "tempmax": 29.0,
+   "tempmin": 20.1,
+   "temp": 23.7,
+   "feelslike": 24.1,
+   "humidity": 81.0,
+   "precip": 11.9,
+   "precipprob": 100.0,
+   "preciptype": [
+    "rain"
+   ],
+   "windgust": 24.8,
+   "windspeed": 18.4,
+   "visibility": 19.7,
+   "uvindex": 9.0,
+   "severerisk": 100.0,
+   "sunrise": "05:07:46",
+   "sunset": "18:35:28",
+   "conditions": "Chuva, Parcialmente nublado",
+   "description": "Parcialmente nublado ao longo do dia com chuva.",
+   "icon": "rain",
+   "source": "obs"
+  }
+ ]
+}

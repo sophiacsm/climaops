@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import vazio, selo_risco, atribuicao with context %}
+{% block titulo %}Avisos oficiais{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><div><h1>Avisos oficiais</h1><p class="suave">Avisos emitidos por órgãos oficiais (como o INMET) e repassados pela Visual Crossing para as cidades acompanhadas.</p></div></div>
+<div class="mensagem info">Estes são avisos oficiais, diferentes da classificação interna de risco do {{ nome_app }}. Para a informação completa e atualizada, consulte sempre o órgão emissor. {{ aviso_orgaos }}</div>
+<section class="painel">
+  <h2>Vigentes</h2>
+  {% if ativos %}
+  <ul class="alertas">{% for a in ativos %}
+    <li class="oficial">
+      <span class="rotulo">Aviso oficial · origem: {{ a['link']|origem }} · {{ a['cidade_nome'] }}</span><br>
+      <strong>{{ a['evento'] or a['titulo'] }}</strong>
+      {% if a['severidade'] %}<span class="etiqueta oficial">Severidade {{ severidades.get(a['severidade']|lower, a['severidade'])|lower }}</span>{% endif %}
+      <div class="suave pequeno">De {{ a['inicio']|data_hora }} até {{ a['fim']|data_hora }} · peso no risco interno: {{ rotulos_risco[nivel_aviso.get((a['severidade'] or '')|lower, 'moderado')] }}</div>
+      {% if a['descricao'] %}<p class="pequeno">{{ a['descricao'] }}</p>{% endif %}
+      {% if a['link'] %}<a href="{{ a['link'] }}" rel="noopener noreferrer" target="_blank">Ver no site do órgão emissor</a>{% endif %}
+    </li>{% endfor %}
+  </ul>
+  {% else %}{{ vazio("Nenhum aviso oficial vigente", "Quando houver aviso para uma cidade acompanhada, ele aparece aqui e entra na classificação dos eventos.", "alerta") }}{% endif %}
+</section>
+{% if recentes %}
+<section class="painel"><h2>Encerrados nos últimos 30 dias</h2>
+  <div class="tabela"><table><thead><tr><th scope="col">Aviso</th><th scope="col">Cidade</th><th scope="col">Severidade</th><th scope="col">Período</th><th scope="col">Origem</th></tr></thead>
+  <tbody>{% for a in recentes %}<tr><td>{{ a['evento'] or a['titulo'] }}</td><td>{{ a['cidade_nome'] }}</td><td>{{ severidades.get((a['severidade'] or '')|lower, '—') }}</td><td>{{ a['inicio']|data_hora }} – {{ a['fim']|data_hora }}</td><td>{{ a['link']|origem }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endif %}
+{{ atribuicao() }}
+{% endblock %}

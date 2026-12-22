@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import selo_risco, vazio, aviso_classificacao with context %}
+{% block titulo %}Mapa{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><div><h1>Mapa das localidades</h1><p class="suave">Posição relativa das localidades ativas e o pior risco previsto entre os eventos de cada uma.</p></div></div>
+<section class="painel">
+{% if pontos %}
+  <div class="mapa">
+    <svg viewBox="0 0 {{ largura }} {{ altura }}" role="img" aria-labelledby="titulo-mapa">
+      <title id="titulo-mapa">Mapa com {{ pontos|length }} localidade(s){% if marcadores|length < pontos|length %}; localidades no mesmo ponto aparecem juntas{% endif %}</title>
+      {% for m in marcadores %}
+        <a href="{{ url_for('locais.detalhe', localidade_id=m.id) if m.id else url_for('locais.lista') }}">
+          <title>{{ m.nomes }} — pior risco: {{ rotulos_risco.get(m.risco, 'sem classificação') }}</title>
+          <circle class="ponto {{ m.risco or 'nenhum' }}" cx="{{ m.x }}" cy="{{ m.y }}" r="9"></circle>
+          <text x="{{ m.x + 14 }}" y="{{ m.y + 4 }}">{{ simbolos_risco.get(m.risco, '') }} {{ m.rotulo }}</text>
+        </a>
+      {% endfor %}
+      {% if escala %}<g><line x1="20" x2="120" y1="{{ altura - 18 }}" y2="{{ altura - 18 }}" stroke="currentColor" stroke-width="2"></line><text x="20" y="{{ altura - 24 }}" font-size="11">{{ '%.1f'|format(escala)|replace('.', ',') }} km</text></g>{% endif %}
+    </svg>
+  </div>
+  <p class="suave pequeno">O mapa mostra só as posições relativas, sem mapa de fundo: os serviços de mapas públicos exigem enviar o endereço da página (Referer), que o {{ nome_app }} não envia por privacidade.</p>
+  <div class="tabela"><table>
+    <thead><tr><th scope="col">Localidade</th><th scope="col">Categoria</th><th scope="col">Cidade</th><th scope="col" class="num">Latitude</th><th scope="col" class="num">Longitude</th><th scope="col">Pior risco</th></tr></thead>
+    <tbody>{% for p in pontos %}<tr><td><a href="{{ url_for('locais.detalhe', localidade_id=p.id) }}">{{ p.nome }}</a></td><td>{{ p.categoria }}</td><td>{{ p.cidade }}</td><td class="num">{{ p.lat|fmt(casas=4) }}</td><td class="num">{{ p.lon|fmt(casas=4) }}</td><td>{% if p.risco %}{{ selo_risco(p.risco) }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {{ aviso_classificacao() }}
+{% else %}
+  {{ vazio("Nenhuma localidade com coordenadas", "Cadastre localidades para vê-las no mapa.", "mapa", url_for('locais.nova'), "Cadastrar localidade") }}
+{% endif %}
+{% if sem_coordenadas %}<p class="suave pequeno">{{ sem_coordenadas }} localidade(s) sem coordenadas não aparecem no mapa.</p>{% endif %}
+</section>
+{% endblock %}

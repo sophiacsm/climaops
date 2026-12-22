@@ -1,0 +1,3 @@
+# Dependências de desenvolvimento: as de execução mais as dos testes.
+-r requirements.txt
+pytest>=8.0

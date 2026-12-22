@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import selo_risco, vazio, aviso_classificacao with context %}
+{% block titulo %}Central de riscos{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><div><h1>Central de riscos</h1><p class="suave">Eventos futuros ordenados pelo risco previsto.</p></div></div>
+<div class="indicadores">
+  {% for nivel, total in contagem.items() %}
+  <a class="indicador" href="{{ url_for('painel.riscos', nivel=nivel) }}" {% if filtro == nivel %}aria-current="true"{% endif %}>
+    <span class="rotulo">{{ selo_risco(nivel) }}</span><div class="valor">{{ total }}</div><span class="detalhe">evento(s)</span>
+  </a>
+  {% endfor %}
+</div>
+<nav class="pilulas" aria-label="Filtro">
+  <a href="{{ url_for('painel.riscos') }}" {% if not filtro %}aria-current="true"{% endif %}>Todos</a>
+  <a href="{{ url_for('painel.riscos', nivel='aguardando') }}" {% if filtro == 'aguardando' %}aria-current="true"{% endif %}>Aguardando previsão</a>
+</nav>
+<section class="painel">
+{% if lista %}
+  <div class="tabela"><table>
+    <thead><tr><th scope="col">Risco</th><th scope="col">Evento</th><th scope="col">Início</th><th scope="col">Localidade</th><th scope="col">Pico</th><th scope="col">Monitoramento</th></tr></thead>
+    <tbody>{% for e in lista %}<tr>
+      <td>{% if e['risco_nivel'] %}{{ selo_risco(e['risco_nivel']) }}{% else %}—{% endif %}</td>
+      <td><a href="{{ url_for('ev.detalhe', evento_id=e['id']) }}">{{ e['nome'] }}</a></td>
+      <td>{{ e['inicio']|data_hora }}</td><td>{{ e['localidade_nome'] }}</td>
+      <td>{% set d = e['risco_detalhes'] and e['risco_detalhes']|fromjson %}{{ d.hora_pico|data_hora if d and d.hora_pico else '—' }}</td>
+      <td>{{ monitoramento.get(e['monitoramento']) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+{% else %}
+  {{ vazio("Nenhum evento neste filtro", "", "risco") }}
+{% endif %}
+{{ aviso_classificacao() }}
+</section>
+{% endblock %}

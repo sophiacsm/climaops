@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block conteudo %}
+  <section class="painel" aria-labelledby="titulo-senha">
+    <h1 id="titulo-senha">{{ titulo }}</h1>
+    <p class="suave">Olá, {{ nome }}. Escolha uma senha com pelo menos 10 caracteres variados.</p>
+    <form class="formulario" method="post" data-carregando>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="campo largo"><label for="senha">Nova senha</label><input id="senha" name="senha" type="password" required minlength="10" autocomplete="new-password"></div>
+      <div class="campo largo"><label for="confirmacao">Confirme a senha</label><input id="confirmacao" name="confirmacao" type="password" required minlength="10" autocomplete="new-password"></div>
+      <div class="botoes largo"><button type="submit">Salvar senha</button></div>
+    </form>
+  </section>
+{% endblock %}

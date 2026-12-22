@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}Configuração inicial{% endblock %}
+{% block conteudo %}
+  <section class="painel" aria-labelledby="titulo-instalacao">
+    <h1 id="titulo-instalacao">Configuração inicial</h1>
+    <p class="suave">Ainda não há administrador. Crie aqui a primeira conta; depois, entre sempre com o seu e-mail e a senha que escolher abaixo.</p>
+    <div class="mensagem info" role="note">
+      <div>
+        <strong>Onde está a senha de instalação?</strong>
+        {% if senha_no_env %}
+          É o valor de <code>ADMIN_SENHA</code> no arquivo <code>.env</code>, na pasta do projeto.
+        {% else %}
+          Na janela do terminal onde você rodou <code>python app.py</code>, num quadro chamado
+          <strong>PRIMEIRO ACESSO</strong>. Ela é gerada a cada vez que o servidor inicia: se você o
+          reiniciou, use a mais recente.
+        {% endif %}
+        Ela serve uma única vez, só para criar este primeiro administrador.
+      </div>
+    </div>
+    <form class="formulario" method="post" action="{{ url_for('instalacao') }}" data-carregando>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="campo largo">
+        <label for="senha_instalacao">Senha de instalação</label>
+        <input id="senha_instalacao" name="senha_instalacao" type="password" required autocomplete="off">
+      </div>
+      <div class="campo largo"><label for="nome">Seu nome</label><input id="nome" name="nome" required maxlength="100" autocomplete="name" value="{{ form.get('nome', '') }}"></div>
+      <div class="campo largo"><label for="email">E-mail</label><input id="email" name="email" type="email" required maxlength="254" autocomplete="email" value="{{ form.get('email', '') }}"></div>
+      <div class="campo"><label for="senha">Nova senha</label><input id="senha" name="senha" type="password" required minlength="10" autocomplete="new-password"><span class="ajuda">Pelo menos 10 caracteres variados.</span></div>
+      <div class="campo"><label for="confirmacao">Confirme a senha</label><input id="confirmacao" name="confirmacao" type="password" required minlength="10" autocomplete="new-password"></div>
+      <div class="botoes largo"><button type="submit">Criar administrador</button></div>
+    </form>
+  </section>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titulo %}Regras de risco{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><div><h1>Regras de risco</h1><p class="suave">Limites que definem os níveis Moderado, Alto e Crítico de cada fator. A regra mais específica (categoria e ambiente) prevalece sobre a geral.</p></div></div>
+{% include "admin/_abas.html" %}
+{% for fator, definicao in fatores.items() %}
+<section class="painel" id="{{ fator }}">
+  <h2>{{ definicao.rotulo }} <span class="suave pequeno">{{ definicao.unidade }} · {{ 'quanto maior, pior' if definicao.sentido > 0 else 'quanto menor, pior' }}</span></h2>
+  <div class="tabela"><table>
+    <thead><tr><th scope="col">Vale para</th><th scope="col">Moderado</th><th scope="col">Alto</th><th scope="col">Crítico</th><th scope="col">Ativa</th><th scope="col"><span class="oculto">Ações</span></th></tr></thead>
+    <tbody>{% for r in lista if r['fator'] == fator %}<tr>
+      <td>{{ categorias.get(r['categoria'], 'Todas as categorias') if r['categoria'] else 'Todas as categorias' }} · {{ ambientes.get(r['ambiente']) if r['ambiente'] else 'todos os ambientes' }}</td>
+      {% set formid = 'regra-' ~ r['id'] %}
+      {% if fator == 'aviso_oficial' %}<td colspan="3" class="suave pequeno">O nível vem da severidade do aviso (moderada → Moderado, severa → Alto, extrema → Crítico).</td>
+      {% else %}{% for n in ['moderado', 'alto', 'critico'] %}<td><label class="oculto" for="{{ formid }}-{{ n }}">{{ n }}</label><input form="{{ formid }}" id="{{ formid }}-{{ n }}" name="{{ n }}" inputmode="decimal" size="6" value="{{ (r[n]|string).replace('.', ',') if r[n] is not none else '' }}"></td>{% endfor %}{% endif %}
+      <td><input form="{{ formid }}" type="checkbox" name="ativa" value="1" {% if r['ativa'] %}checked{% endif %} aria-label="Regra ativa"></td>
+      <td class="acoes">
+        <form id="{{ formid }}" method="post" action="{{ url_for('admin.regras') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ r['id'] }}"><input type="hidden" name="fator" value="{{ fator }}"><button type="submit" class="secundario pequeno">Salvar</button></form>
+        {% if r['categoria'] or r['ambiente'] %}<form method="post" action="{{ url_for('admin.regras') }}" data-confirmar="Excluir esta regra específica?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ r['id'] }}"><input type="hidden" name="acao" value="excluir"><input type="hidden" name="fator" value="{{ fator }}"><button type="submit" class="perigo pequeno">Excluir</button></form>{% endif %}
+      </td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% if fator != 'aviso_oficial' %}
+  <details><summary>Adicionar regra específica</summary>
+    <form class="campos" method="post" action="{{ url_for('admin.regras') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="acao" value="nova"><input type="hidden" name="fator" value="{{ fator }}"><input type="hidden" name="ativa" value="1">
+      <div class="campo"><label for="cat-{{ fator }}">Categoria</label><select id="cat-{{ fator }}" name="categoria"><option value="">Todas</option>{% for c, rot in categorias.items() %}<option value="{{ c }}">{{ rot }}</option>{% endfor %}</select></div>
+      <div class="campo"><label for="amb-{{ fator }}">Ambiente</label><select id="amb-{{ fator }}" name="ambiente"><option value="">Todos</option>{% for a, rot in ambientes.items() %}<option value="{{ a }}">{{ rot }}</option>{% endfor %}</select></div>
+      {% for n, rot in [('moderado', 'Moderado'), ('alto', 'Alto'), ('critico', 'Crítico')] %}<div class="campo"><label for="nova-{{ fator }}-{{ n }}">{{ rot }}</label><input id="nova-{{ fator }}-{{ n }}" name="{{ n }}" inputmode="decimal"></div>{% endfor %}
+      <button type="submit" class="secundario">Adicionar</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+{% endfor %}
+<p class="suave pequeno">O índice UV da Visual Crossing vai de 0 a 10; por isso o limite máximo útil é 10. Toda alteração fica registrada na auditoria.</p>
+{% endblock %}

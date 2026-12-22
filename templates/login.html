@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+  <section class="painel" aria-labelledby="titulo-login">
+    <h1 id="titulo-login">Entrar</h1>
+    <p class="suave">Use o e-mail e a senha da sua conta.</p>
+    <form class="formulario" method="post" action="{{ url_for('login', proximo=request.args.get('proximo')) }}" data-carregando>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="campo largo">
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" required autofocus autocomplete="username" maxlength="254" value="{{ email or '' }}">
+      </div>
+      <div class="campo largo">
+        <label for="senha">Senha</label>
+        <input id="senha" name="senha" type="password" required autocomplete="current-password">
+      </div>
+      <div class="botoes largo"><button type="submit">Entrar</button> <a href="{{ url_for('recuperar') }}">Esqueci minha senha</a></div>
+    </form>
+  </section>
+  <p class="suave pequeno">O {{ nome_app }} apoia decisões e não substitui os órgãos oficiais de meteorologia e de defesa civil.</p>
+{% endblock %}

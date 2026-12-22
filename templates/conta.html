@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titulo %}Minha conta{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><div><h1>Minha conta</h1><p class="suave">{{ conta.email }} · {{ conta.rotulo_papel }}</p></div></div>
+<div class="grade grade-2">
+<section class="painel">
+  <h2>Dados</h2>
+  <form class="formulario" method="post" action="{{ url_for('notif.minha_conta') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="acao" value="dados">
+    <div class="campo largo"><label for="nome">Nome</label><input id="nome" name="nome" required maxlength="100" value="{{ conta.nome }}"></div>
+    <div class="campo largo"><label for="fuso">Fuso horário</label><input id="fuso" name="fuso" required value="{{ conta.fuso }}"><span class="ajuda">Usado no boletim e no horário de silêncio. Exemplo: America/Sao_Paulo.</span></div>
+    <div class="botoes largo"><button type="submit">Salvar</button></div>
+  </form>
+</section>
+<section class="painel">
+  <h2>Trocar senha</h2>
+  <form class="formulario" method="post" action="{{ url_for('notif.minha_conta') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="acao" value="senha">
+    <div class="campo largo"><label for="atual">Senha atual</label><input id="atual" name="atual" type="password" required autocomplete="current-password"></div>
+    <div class="campo"><label for="senha">Nova senha</label><input id="senha" name="senha" type="password" required minlength="10" autocomplete="new-password"></div>
+    <div class="campo"><label for="confirmacao">Confirme</label><input id="confirmacao" name="confirmacao" type="password" required minlength="10" autocomplete="new-password"></div>
+    <div class="botoes largo"><button type="submit">Trocar senha</button></div>
+  </form>
+  <p class="suave pequeno">Trocar a senha encerra as sessões abertas em outros dispositivos.</p>
+</section>
+<section class="painel">
+  <h2>Seus dados (LGPD)</h2>
+  <p>Baixe uma cópia dos dados pessoais guardados na sua conta: cadastro, preferências, localidades, eventos, notificações e registros de acesso.</p>
+  <a class="botao secundario" href="{{ url_for('notif.exportar_dados') }}">Baixar meus dados (JSON)</a>
+</section>
+<section class="painel">
+  <h2>Excluir conta</h2>
+  <p class="suave">Remove a conta com as localidades, os eventos, as preferências e as notificações dela. Não é possível desfazer.</p>
+  <form class="campos" method="post" action="{{ url_for('notif.excluir_conta') }}" data-confirmar="Excluir sua conta e todos os seus dados? Não é possível desfazer.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="campo"><label for="senha-exclusao">Confirme com sua senha</label><input id="senha-exclusao" name="senha" type="password" required autocomplete="current-password"></div>
+    <button type="submit" class="perigo">Excluir minha conta</button>
+  </form>
+</section>
+</div>
+{% endblock %}

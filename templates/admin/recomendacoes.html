@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Recomendações{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><div><h1>Recomendações</h1><p class="suave">Textos mostrados junto da classificação, quando o fator do grupo atinge o nível mínimo.</p></div></div>
+{% include "admin/_abas.html" %}
+<section class="painel">
+  <div class="tabela"><table>
+    <thead><tr><th scope="col">Grupo</th><th scope="col">A partir de</th><th scope="col">Ambiente</th><th scope="col">Texto</th><th scope="col"><span class="oculto">Ações</span></th></tr></thead>
+    <tbody>{% for r in lista %}{% set f = 'rec-' ~ r['id'] %}<tr>
+      <td><select form="{{ f }}" name="grupo" aria-label="Grupo">{% for g in grupos %}<option value="{{ g }}" {% if g == r['grupo'] %}selected{% endif %}>{{ g }}</option>{% endfor %}</select></td>
+      <td><select form="{{ f }}" name="nivel_minimo" aria-label="Nível mínimo">{% for n in niveis %}<option value="{{ n }}" {% if n == r['nivel_minimo'] %}selected{% endif %}>{{ rotulos_risco[n] }}</option>{% endfor %}</select></td>
+      <td><select form="{{ f }}" name="ambiente" aria-label="Ambiente"><option value="">Todos</option>{% for a, rot in ambientes.items() %}<option value="{{ a }}" {% if a == r['ambiente'] %}selected{% endif %}>{{ rot }}</option>{% endfor %}</select></td>
+      <td><input form="{{ f }}" name="texto" maxlength="300" value="{{ r['texto'] }}" aria-label="Texto"></td>
+      <td class="acoes">
+        <form id="{{ f }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ r['id'] }}"><input type="hidden" name="acao" value="salvar"><button type="submit" class="secundario pequeno">Salvar</button></form>
+        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ r['id'] }}"><input type="hidden" name="acao" value="alternar"><button type="submit" class="secundario pequeno">{{ 'Desativar' if r['ativa'] else 'Ativar' }}</button></form>
+      </td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <h3>Nova recomendação</h3>
+  <form class="campos" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="acao" value="nova">
+    <div class="campo"><label for="grupo">Grupo</label><select id="grupo" name="grupo">{% for g in grupos %}<option value="{{ g }}">{{ g }}</option>{% endfor %}</select></div>
+    <div class="campo"><label for="nivel_minimo">A partir de</label><select id="nivel_minimo" name="nivel_minimo">{% for n in niveis %}<option value="{{ n }}">{{ rotulos_risco[n] }}</option>{% endfor %}</select></div>
+    <div class="campo"><label for="ambiente">Ambiente</label><select id="ambiente" name="ambiente"><option value="">Todos</option>{% for a, rot in ambientes.items() %}<option value="{{ a }}">{{ rot }}</option>{% endfor %}</select></div>
+    <div class="campo" style="flex-basis:100%"><label for="texto">Texto</label><input id="texto" name="texto" maxlength="300" required></div>
+    <button type="submit">Adicionar</button>
+  </form>
+</section>
+{% endblock %}

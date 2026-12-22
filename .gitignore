@@ -1,0 +1,21 @@
+# Segredos
+.env
+
+# Dados gerados (o dump .sql inclui nomes e e-mails dos usuários)
+*.db
+*.db-journal
+*.sql
+dados_json/
+*.log
+*.log.*
+logs/
+# Backups do banco (contêm nomes e e-mails)
+backups/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+.venv/
+venv/

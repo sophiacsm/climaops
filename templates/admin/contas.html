@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block titulo %}Contas{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>Contas</h1></div>
+{% include "admin/_abas.html" %}
+<section class="painel">
+  <h2>Nova conta</h2>
+  <p class="suave pequeno">A pessoa recebe um convite por e-mail para definir a própria senha (válido por 72 horas). O administrador nunca conhece a senha.</p>
+  <form class="formulario" method="post" action="{{ url_for('admin.criar_conta') }}" data-carregando>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="campo"><label for="nome">Nome</label><input id="nome" name="nome" required maxlength="100" value="{{ form.get('nome', '') }}"></div>
+    <div class="campo"><label for="email">E-mail</label><input id="email" name="email" type="email" required maxlength="254" value="{{ form.get('email', '') }}"></div>
+    <div class="campo"><label for="papel">Papel</label><select id="papel" name="papel">{% for chave, rotulo in papeis.items() %}<option value="{{ chave }}" {% if form.get('papel', 'usuario') == chave %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}</select></div>
+    <div class="campo"><label for="perfil_uso">Perfil de uso</label><select id="perfil_uso" name="perfil_uso">{% for p in perfis %}<option value="{{ p['codigo'] }}">{{ p['nome'] }}</option>{% endfor %}</select></div>
+    <div class="botoes largo"><button type="submit">Criar e enviar convite</button></div>
+  </form>
+  <details><summary>O que cada papel pode fazer</summary>
+    <ul class="pequeno"><li><strong>Usuário</strong>: suas localidades, eventos, notificações e preferências.</li><li><strong>Gestor</strong>: também acompanha as localidades a que tiver acesso e gera relatórios.</li><li><strong>Administrador</strong>: tudo, incluindo contas, regras de risco, auditoria e configurações.</li></ul></details>
+</section>
+<section class="painel">
+  <h2>Contas cadastradas ({{ lista|length }})</h2>
+  <div class="tabela"><table>
+    <thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Papel</th><th scope="col">Situação</th><th scope="col">Último acesso</th><th scope="col">Ações</th></tr></thead>
+    <tbody>{% for c in lista %}<tr>
+      <td>{{ c['nome'] }}{% if c['id'] == conta.id %} <span class="etiqueta">você</span>{% endif %}</td>
+      <td>{{ c['email'] }}</td>
+      <td><form method="post" action="{{ url_for('admin.alterar_conta', conta_id=c['id']) }}" class="campos"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="acao" value="papel">
+        <label class="oculto" for="papel-{{ c['id'] }}">Papel</label><select id="papel-{{ c['id'] }}" name="papel">{% for chave, rotulo in papeis.items() %}<option value="{{ chave }}" {% if c['papel'] == chave %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}</select><button type="submit" class="secundario pequeno">Alterar</button></form></td>
+      <td>{% if not c['ativo'] %}<span class="situacao">Desativada</span>{% elif not c['tem_senha'] %}<span class="situacao pendente">Convite pendente</span>{% else %}<span class="situacao confirmado">Ativa</span>{% endif %}</td>
+      <td>{{ c['ultimo_login_em']|hora_local if c['ultimo_login_em'] else '—' }}</td>
+      <td class="acoes">
+        {% for acao, rotulo, classe, pergunta in [('convite', 'Reenviar convite', 'secundario', ''), ('sessoes', 'Encerrar sessões', 'secundario', ''), ('ativar', 'Reativar' if not c['ativo'] else 'Desativar', 'secundario', ''), ('excluir', 'Excluir', 'perigo', 'Excluir esta conta com as localidades e os eventos dela?')] %}
+          {% if not (acao == 'convite' and c['tem_senha']) and not (acao in ('excluir', 'ativar') and c['id'] == conta.id) %}
+          <form method="post" action="{{ url_for('admin.alterar_conta', conta_id=c['id']) }}" {% if pergunta %}data-confirmar="{{ pergunta }}"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="acao" value="{{ acao }}"><button type="submit" class="{{ classe }} pequeno">{{ rotulo }}</button></form>
+          {% endif %}
+        {% endfor %}
+      </td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

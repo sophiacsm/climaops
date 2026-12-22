@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Auditoria{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><div><h1>Auditoria</h1><p class="suave">Ações relevantes: acessos, contas, regras, exclusões e consentimentos (últimos 300 registros).</p></div></div>
+{% include "admin/_abas.html" %}
+<form class="filtros" method="get"><div class="campo"><label for="acao">Ação</label><select id="acao" name="acao" data-auto><option value="">Todas</option>{% for a in acoes %}<option value="{{ a }}" {% if a == acao %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></div><noscript><button type="submit" class="secundario">Filtrar</button></noscript></form>
+<section class="painel">
+  {% if lista %}<div class="tabela"><table><thead><tr><th scope="col">Quando</th><th scope="col">Conta</th><th scope="col">Ação</th><th scope="col">Alvo</th><th scope="col">Detalhes</th><th scope="col">IP</th></tr></thead>
+  <tbody>{% for l in lista %}<tr><td>{{ l['criado_em']|hora_local }}</td><td>{{ l['conta_nome'] or '—' }}</td><td>{{ l['acao'] }}</td><td>{{ l['alvo_tipo'] or '' }} {{ l['alvo_id'] or '' }}</td><td class="pequeno">{{ l['detalhes'] or '' }}</td><td>{{ l['ip'] or '' }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="suave">Nenhum registro.</p>{% endif %}
+</section>
+{% endblock %}

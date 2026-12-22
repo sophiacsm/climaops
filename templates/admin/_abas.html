@@ -1,0 +1,5 @@
+<nav class="abas" aria-label="Seções da administração">
+  {% for endpoint, rotulo in [('admin.inicio', 'Visão geral'), ('admin.lista_contas', 'Contas'), ('admin.assinantes', 'Assinantes por cidade'), ('admin.regras', 'Regras de risco'), ('admin.recomendacoes', 'Recomendações'), ('admin.fila', 'Fila de envio'), ('admin.auditoria', 'Auditoria'), ('admin.configuracoes', 'Configurações'), ('painel_saude', 'Saúde do sistema')] %}
+    <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ rotulo }}</a>
+  {% endfor %}
+</nav>

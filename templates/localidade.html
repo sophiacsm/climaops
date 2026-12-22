@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icone, selo_risco, vazio, situacao_coleta, condicoes_atuais, graficos_previsao, tabela_horas, tabela_dias, atribuicao with context %}
+{% block titulo %}{{ localidade['nome'] }}{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <div>
+    <h1>{{ localidade['nome'] }}{% if localidade['favorita'] %} <span title="Favorita">★</span>{% endif %}</h1>
+    <p class="suave">{{ categorias.get(localidade['categoria']) }} · {{ localidade['cidade_nome'] }}{% if localidade['responsavel'] %} · responsável: {{ localidade['responsavel'] }}{% endif %}{% if not localidade['ativa'] %} · <strong>monitoramento pausado</strong>{% endif %}</p>
+  </div>
+  {% if pode_editar %}
+  <div class="botoes">
+    <form method="post" action="{{ url_for('locais.alternar', localidade_id=localidade['id'], campo='favorita') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="secundario" type="submit">{{ icone('estrela') }} {{ 'Desfavoritar' if localidade['favorita'] else 'Favoritar' }}</button></form>
+    <form method="post" action="{{ url_for('locais.alternar', localidade_id=localidade['id'], campo='ativa') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="secundario" type="submit">{{ 'Pausar' if localidade['ativa'] else 'Retomar' }}</button></form>
+    <a class="botao secundario" href="{{ url_for('locais.editar', localidade_id=localidade['id']) }}">Editar</a>
+    <a class="botao" href="{{ url_for('ev.novo', localidade=localidade['id']) }}">{{ icone('mais') }} Evento aqui</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="grade grade-2">
+  <section class="painel">
+    <h2>Agora</h2>
+    {{ situacao_coleta(detalhe) }}
+    {% if not detalhe.desatualizado %}{{ condicoes_atuais(detalhe.atual) }}{% endif %}
+  </section>
+  <section class="painel">
+    <div class="painel-cabecalho"><h2>Eventos futuros</h2></div>
+    {% if eventos %}
+      <ul class="lista">{% for e in eventos %}<li><div class="principal-item"><a class="titulo-item" href="{{ url_for('ev.detalhe', evento_id=e['id']) }}">{{ e['nome'] }}</a><div class="suave pequeno">{{ e['inicio']|data_hora }}</div></div>{% if e['risco_nivel'] %}{{ selo_risco(e['risco_nivel']) }}{% endif %}</li>{% endfor %}</ul>
+    {% else %}
+      {{ vazio("Nenhum evento futuro nesta localidade", "", "calendario") }}
+    {% endif %}
+  </section>
+</div>
+
+{% if not detalhe.desatualizado and detalhe.horas %}
+<section class="painel">
+  <h2>Previsão</h2>
+  {{ graficos_previsao(graficos, 'local', 24) }}
+  <details><summary>Ver os dados em tabela</summary>{{ tabela_horas(detalhe.horas[:24]) }}{{ tabela_dias(detalhe.dias15) }}</details>
+  {{ atribuicao() }}
+</section>
+{% endif %}
+
+{% if pode_conceder or acessos %}
+<section class="painel" id="acessos">
+  <h2>Gestores com acesso</h2>
+  {% if acessos %}
+  <ul class="lista">{% for a in acessos %}<li><div class="principal-item">{{ a['nome'] }} <span class="suave pequeno">{{ a['email'] }}</span></div>
+    {% if pode_conceder %}<form method="post" action="{{ url_for('locais.acessos', localidade_id=localidade['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="conta_id" value="{{ a['id'] }}"><input type="hidden" name="acao" value="revogar"><button class="perigo pequeno" type="submit">Revogar</button></form>{% endif %}</li>{% endfor %}</ul>
+  {% else %}<p class="suave">Nenhum gestor acompanha esta localidade.</p>{% endif %}
+  {% if pode_conceder and gestores %}
+  <form class="campos" method="post" action="{{ url_for('locais.acessos', localidade_id=localidade['id']) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="campo"><label for="conta_id">Conceder acesso a</label><select id="conta_id" name="conta_id">{% for g in gestores %}<option value="{{ g['id'] }}">{{ g['nome'] }} ({{ g['email'] }})</option>{% endfor %}</select></div>
+    <button type="submit" class="secundario">Conceder</button>
+  </form>
+  {% elif pode_conceder %}<p class="suave pequeno">Não há outras contas de gestor para conceder acesso.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if pode_editar and (localidade['conta_id'] == conta.id or conta.pode('todas_localidades')) %}
+<section class="painel">
+  <h2>Excluir localidade</h2>
+  <p class="suave">Remove a localidade e todos os eventos cadastrados nela. A previsão da cidade continua guardada.</p>
+  <form method="post" action="{{ url_for('locais.excluir', localidade_id=localidade['id']) }}" data-confirmar="Excluir esta localidade e todos os eventos dela? Não é possível desfazer.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="perigo">Excluir localidade</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='graficos.js') }}" defer></script>{% endblock %}

@@ -1,0 +1,6 @@
+# Dependências para rodar o ClimaOps. Para os testes, use requirements-dev.txt.
+requests>=2.31,<3
+flask>=3.0,<4
+python-dotenv>=1.0,<2
+# Base de fusos horários: o Windows não tem uma que o Python consiga ler.
+tzdata>=2024.1

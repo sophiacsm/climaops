@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Fila de envio{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><div><h1>Fila de envio</h1><p class="suave">Notificações por e-mail, Telegram e webhook. Entregas incertas não são repetidas sozinhas, para não duplicar: decida se devem voltar à fila.</p></div></div>
+{% include "admin/_abas.html" %}
+<nav class="pilulas"><a href="{{ url_for('admin.fila') }}" {% if not filtro %}aria-current="true"{% endif %}>Todas</a>{% for chave, rotulo in status.items() %}<a href="{{ url_for('admin.fila', status=chave) }}" {% if filtro == chave %}aria-current="true"{% endif %}>{{ rotulo }} ({{ resumo.get(chave, 0) }})</a>{% endfor %}</nav>
+<section class="painel">
+{% if lista %}
+  <div class="tabela"><table>
+    <thead><tr><th scope="col">Criada</th><th scope="col">Canal</th><th scope="col">Para</th><th scope="col">Tipo</th><th scope="col">Situação</th><th scope="col" class="num">Tentativas</th><th scope="col">Erro</th><th scope="col"><span class="oculto">Ações</span></th></tr></thead>
+    <tbody>{% for n in lista %}<tr>
+      <td>{{ n['criado_em']|hora_local }}</td><td>{{ n['canal'] }}</td><td>{{ n['conta_nome'] or n['endereco'] }}</td><td>{{ tipos.get(n['tipo']) }}</td>
+      <td>{{ status.get(n['status']) }}</td><td class="num">{{ n['tentativas'] }}/{{ n['max_tentativas'] }}</td><td class="pequeno">{{ n['erro'] or '' }}</td>
+      <td class="acoes">
+        {% if n['status'] in ('falha', 'incerta', 'cancelada') %}<form method="post" action="{{ url_for('admin.fila', status=filtro) }}" {% if n['status'] == 'incerta' %}data-confirmar="A mensagem pode já ter chegado. Reenviar mesmo assim?"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ n['id'] }}"><input type="hidden" name="acao" value="reenviar"><button type="submit" class="secundario pequeno">Reenviar</button></form>{% endif %}
+        {% if n['status'] in ('pendente', 'falha', 'incerta') %}<form method="post" action="{{ url_for('admin.fila', status=filtro) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ n['id'] }}"><input type="hidden" name="acao" value="cancelar"><button type="submit" class="perigo pequeno">Cancelar</button></form>{% endif %}
+      </td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+{% else %}<p class="suave">Nada nesta situação.</p>{% endif %}
+</section>
+<section class="painel">
+  <h2>Alertas por cidade enviados aos assinantes</h2>
+  {% if antigos %}<div class="tabela"><table><thead><tr><th scope="col">Enviado</th><th scope="col">Para</th><th scope="col">Alerta</th><th scope="col">Dia</th><th scope="col">Modo</th></tr></thead>
+  <tbody>{% for a in antigos %}<tr><td>{{ a['enviado_em']|hora_local }}</td><td>{{ a['email'] }}</td><td>{{ a['tipo'] }}</td><td>{{ a['data_ref']|data_curta }}</td><td>{{ 'simulação' if a['simulado'] else 'SMTP' }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="suave">Nenhum alerta enviado aos assinantes ainda.</p>{% endif %}
+</section>
+{% endblock %}

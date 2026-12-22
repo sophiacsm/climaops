@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icone, selo_risco, vazio, aviso_classificacao with context %}
+{% block titulo %}{{ evento['nome'] }}{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <div>
+    <h1>{{ evento['nome'] }}</h1>
+    <p class="suave">{{ categorias.get(evento['categoria']) }} · {{ ambientes.get(evento['ambiente']) }} · <a href="{{ url_for('locais.detalhe', localidade_id=evento['localidade_id']) }}">{{ evento['localidade_nome'] }}</a> ({{ evento['cidade_nome'] }})</p>
+  </div>
+  {% if pode_editar %}
+  <div class="botoes">
+    <form method="post" action="{{ url_for('ev.reavaliar', evento_id=evento['id']) }}" data-carregando><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="secundario">Reavaliar agora</button></form>
+    <a class="botao" href="{{ url_for('ev.editar', evento_id=evento['id']) }}">Editar</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="grade grade-2">
+  <section class="painel" aria-labelledby="titulo-risco">
+    <h2 id="titulo-risco">Risco para a atividade</h2>
+    <p>{% if evento['risco_nivel'] %}{{ selo_risco(evento['risco_nivel']) }}{% else %}<span class="etiqueta">{{ monitoramento.get(evento['monitoramento']) }}</span>{% endif %}
+      <span class="suave pequeno">· {{ monitoramento.get(evento['monitoramento']) }}{% if evento['risco_avaliado_em'] %} · avaliado em {{ evento['risco_avaliado_em']|hora_local }}{% endif %}</span></p>
+    {% if evento['monitoramento'] == 'aguardando_dados' %}
+      <div class="mensagem info">A previsão disponível ainda não alcança a data do evento. A classificação começa quando a previsão hora a hora cobrir o horário — nenhuma estimativa é inventada antes disso.</div>
+    {% elif evento['monitoramento'] == 'encerrado' %}
+      <p class="suave">O evento terminou; a última classificação e o histórico ficam guardados.</p>
+    {% elif evento['monitoramento'] == 'suspenso' %}
+      <p class="suave">Sem monitoramento: o evento está {{ status.get(evento['status'])|lower }}.</p>
+    {% endif %}
+    {% if detalhes %}
+      {% if detalhes.motivo %}<div class="mensagem aviso">{{ detalhes.motivo }}</div>{% endif %}
+      {% if detalhes.desatualizado %}<div class="mensagem aviso">A previsão usada nesta avaliação está desatualizada.</div>{% endif %}
+      <div class="explicacao">
+        <strong>Como chegamos a este nível</strong>
+        <p>Para cada fator, comparamos o pior valor previsto no horário do evento com os limites configurados para {{ categorias.get(evento['categoria'])|lower }} em ambiente {{ ambientes.get(evento['ambiente'])|lower }}. O nível final é o mais alto entre os fatores.
+        Cobertura: previsão para {{ detalhes.horas_com_dados }} de {{ detalhes.horas_previstas }} hora(s) restantes{% if detalhes.dados_coletados_em %}, coletada em {{ detalhes.dados_coletados_em|data_hora }}{% endif %}.</p>
+      </div>
+      {% if fatores %}
+      <div class="tabela"><table>
+        <thead><tr><th scope="col">Fator</th><th scope="col">Pior valor e limite</th><th scope="col">Quando</th><th scope="col">Nível</th><th scope="col">Regra</th></tr></thead>
+        <tbody>{% for f in fatores %}<tr><td>{{ f.rotulo }}</td><td>{{ f.descricao }}</td><td>{{ f.hora|data_hora if f.hora else '—' }}</td><td>{{ selo_risco(f.nivel) }}</td><td class="suave pequeno">{{ f.origem_regra }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% endif %}
+      {% if detalhes.recomendacoes %}
+        <h3>Recomendações</h3>
+        <ul>{% for r in detalhes.recomendacoes %}<li>{{ r }}</li>{% endfor %}</ul>
+      {% endif %}
+      <p class="suave pequeno">Fonte: {{ detalhes.fonte }}.</p>
+    {% endif %}
+    {{ aviso_classificacao() }}
+  </section>
+
+  <section class="painel" aria-labelledby="titulo-dados">
+    <h2 id="titulo-dados">Dados do evento</h2>
+    <dl class="numeros">
+      <div><dt>Início</dt><dd>{{ evento['inicio']|data_hora }}</dd></div>
+      <div><dt>Término</dt><dd>{{ evento['fim']|data_hora }}</dd></div>
+      <div><dt>Status</dt><dd>{{ status.get(evento['status']) }}</dd></div>
+      <div><dt>Participantes</dt><dd>{{ evento['participantes'] if evento['participantes'] is not none else '—' }}</dd></div>
+      <div><dt>Avisar a partir de</dt><dd>{{ rotulos_risco[prefs.nivel_minimo] }}</dd></div>
+    </dl>
+    {% if evento['responsavel'] %}<p style="margin-top:12px"><strong>Responsável:</strong> {{ evento['responsavel'] }}</p>{% endif %}
+    {% if evento['endereco'] %}<p><strong>Endereço:</strong> {{ evento['endereco'] }}</p>{% endif %}
+    {% if evento['descricao'] %}<h3>Descrição</h3><p>{{ evento['descricao'] }}</p>{% endif %}
+    {% if evento['plano_contingencia'] %}<h3>Plano de contingência</h3><p>{{ evento['plano_contingencia'] }}</p>{% endif %}
+    {% if evento['observacoes'] %}<h3>Observações</h3><p>{{ evento['observacoes'] }}</p>{% endif %}
+    <h3>Responsáveis notificados por e-mail</h3>
+    {% if responsaveis %}
+      <ul class="lista">{% for r in responsaveis %}<li><div class="principal-item">{{ r['email'] }}</div>
+        {% if r['descadastrado_em'] %}<span class="situacao">Não quer receber</span>{% elif r['confirmado_em'] %}<span class="situacao confirmado">Confirmado</span>{% else %}<span class="situacao pendente">Aguardando confirmação</span>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="suave">Nenhum e-mail informado.</p>{% endif %}
+  </section>
+</div>
+
+<section class="painel">
+  <h2>Histórico de classificações</h2>
+  {% if historico %}
+  <div class="tabela"><table>
+    <thead><tr><th scope="col">Avaliado em</th><th scope="col">Nível</th><th scope="col">Antes</th><th scope="col">Pico</th><th scope="col" class="num">Cobertura</th></tr></thead>
+    <tbody>{% for h in historico %}<tr><td>{{ h['avaliado_em']|hora_local }}</td><td>{{ selo_risco(h['nivel']) }}</td><td>{{ rotulos_risco.get(h['nivel_anterior'], '—') }}</td><td>{{ h['hora_pico']|data_hora if h['hora_pico'] else '—' }}</td><td class="num">{{ '%.0f%%'|format((h['cobertura'] or 0) * 100) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="suave">Ainda não houve classificação.</p>{% endif %}
+  {% if notificados %}
+  <h3>Notificações geradas</h3>
+  <ul class="lista">{% for n in notificados %}<li><div class="principal-item">{{ tipos.get(n['tipo'], n['tipo']) }} · {{ n['canal'] }}</div><span class="suave pequeno">{{ n['status'] }} · {{ n['criado_em']|hora_local }}</span></li>{% endfor %}</ul>
+  {% endif %}
+</section>
+
+{% if pode_editar %}
+<section class="painel">
+  <h2>Excluir evento</h2>
+  <form method="post" action="{{ url_for('ev.excluir', evento_id=evento['id']) }}" data-confirmar="Excluir este evento e o histórico de risco dele?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="perigo">Excluir evento</button></form>
+</section>
+{% endif %}
+{% endblock %}

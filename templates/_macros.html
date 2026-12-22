@@ -1,0 +1,127 @@
+{% macro icone(nome, classe="") -%}
+<svg class="icone {{ classe }}" aria-hidden="true" focusable="false"><use href="#i-{{ nome }}"/></svg>
+{%- endmacro %}
+
+{% macro selo_risco(nivel) -%}
+{%- set chave = nivel if nivel in rotulos_risco else 'nenhum' -%}
+<span class="selo {{ chave }}"><span class="simbolo" aria-hidden="true">{{ simbolos_risco.get(nivel, '–') }}</span>{{ rotulos_risco.get(nivel, 'Sem classificação') }}</span>
+{%- endmacro %}
+
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro vazio(titulo, texto="", icone_nome="info", acao_url=None, acao_texto=None) -%}
+<div class="vazio">
+  {{ icone(icone_nome) }}
+  <strong>{{ titulo }}</strong>
+  {% if texto %}<p>{{ texto }}</p>{% endif %}
+  {% if acao_url %}<a class="botao" href="{{ acao_url }}">{{ icone('mais') }} {{ acao_texto }}</a>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro aviso_classificacao() -%}
+<p class="suave pequeno aviso-classificacao">Classificação interna do ClimaOps, calculada a partir da previsão. Não é aviso oficial nem probabilidade de desastre, e o sistema não cancela atividades: a decisão é dos responsáveis. Em emergências, siga a Defesa Civil (199) e os avisos do INMET.</p>
+{%- endmacro %}
+
+{% macro atribuicao() -%}
+<p class="atribuicao"><a href="{{ atribuicao_url }}">{{ atribuicao_texto }}</a></p>
+{%- endmacro %}
+
+{% macro situacao_coleta(detalhe) -%}
+{% if detalhe.coleta_idade_min is none %}
+  <div class="mensagem aviso" role="status">Ainda não há coleta de dados para esta localidade.</div>
+{% elif detalhe.desatualizado %}
+  <div class="mensagem aviso" role="status">Atenção: a última coleta foi {{ detalhe.coleta_idade_min|idade }}. Os dados abaixo podem não refletir a previsão atual — verifique o agendamento da atualização.</div>
+{% else %}
+  <p class="suave pequeno">{{ icone('relogio') }} Previsão coletada {{ detalhe.coleta_idade_min|idade }} ({{ detalhe.localidade.ultima_coleta|hora_local }}).</p>
+{% endif %}
+{%- endmacro %}
+
+{% macro tabela_horas(horas) -%}
+<div class="tabela" tabindex="0" role="region" aria-label="Previsão por hora">
+  <table>
+    <thead><tr><th scope="col">Hora</th><th scope="col">Condição</th><th scope="col" class="num">Temp. °C</th><th scope="col" class="num">Sensação °C</th><th scope="col" class="num">Chuva mm</th><th scope="col" class="num">Prob.</th><th scope="col" class="num">Vento km/h</th><th scope="col" class="num">Rajada km/h</th><th scope="col" class="num">UV</th><th scope="col" class="num">Visib. km</th><th scope="col" class="num">Risco severo</th></tr></thead>
+    <tbody>
+    {% for h in horas %}
+      <tr>
+        <td>{{ h['data_hora']|data_curta }} {{ h['data_hora']|hora }}</td>
+        <td>{{ h['icon']|icone }} {{ h['conditions'] or '—' }}</td>
+        <td class="num">{{ h['temp']|fmt }}</td><td class="num">{{ h['feelslike']|fmt }}</td>
+        <td class="num">{{ h['precip']|fmt }}</td><td class="num">{{ h['precipprob']|fmt('%', 0) }}</td>
+        <td class="num">{{ h['windspeed']|fmt(casas=0) }}</td><td class="num">{{ h['windgust']|fmt(casas=0) }}</td>
+        <td class="num">{{ h['uvindex']|fmt(casas=0) }}</td><td class="num">{{ h['visibility']|fmt }}</td>
+        <td class="num">{{ h['severerisk']|fmt(casas=0) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endmacro %}
+
+{% macro tabela_dias(dias) -%}
+<div class="tabela" tabindex="0" role="region" aria-label="Previsão diária">
+  <table>
+    <thead><tr><th scope="col">Data</th><th scope="col">Condição</th><th scope="col" class="num">Máx. °C</th><th scope="col" class="num">Mín. °C</th><th scope="col" class="num">Sensação °C</th><th scope="col" class="num">Umidade</th><th scope="col" class="num">Chuva mm</th><th scope="col" class="num">Prob.</th><th scope="col" class="num">Vento km/h</th><th scope="col" class="num">Rajada km/h</th><th scope="col" class="num">UV</th><th scope="col" class="num">Risco severo</th><th scope="col">Sol</th></tr></thead>
+    <tbody>
+    {% for d in dias %}
+      <tr>
+        <td>{{ d['data']|data_curta }}</td>
+        <td>{{ d['icon']|icone }} {{ d['conditions'] or '—' }}</td>
+        <td class="num">{{ d['tempmax']|fmt }}</td><td class="num">{{ d['tempmin']|fmt }}</td>
+        <td class="num">{{ d['feelslike']|fmt }}</td><td class="num">{{ d['humidity']|fmt('%', 0) }}</td>
+        <td class="num">{{ d['precip']|fmt }}</td><td class="num">{{ d['precipprob']|fmt('%', 0) }}</td>
+        <td class="num">{{ d['windspeed']|fmt(casas=0) }}</td><td class="num">{{ d['windgust']|fmt(casas=0) }}</td>
+        <td class="num">{{ d['uvindex']|fmt(casas=0) }}</td><td class="num">{{ d['severerisk']|fmt(casas=0) }}</td>
+        <td>{{ d['sunrise']|hora }} – {{ d['sunset']|hora }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endmacro %}
+
+{% macro condicoes_atuais(atual) -%}
+{% if atual %}
+  <div class="atual">
+    <div class="destaque-temp">{{ atual['temp']|fmt('°C') }}</div>
+    <div>
+      <div class="condicao">{{ atual['icon']|icone }} {{ atual['conditions'] or '—' }}</div>
+      <div class="suave pequeno">
+        {% if atual.observado_em %}Observado em {{ atual.observado_em.strftime('%d/%m %H:%M') }} ({{ atual.idade_min|idade }}){% else %}Horário da observação não informado{% endif %}
+      </div>
+    </div>
+  </div>
+  {% if atual.velha %}
+    <div class="mensagem aviso" role="status">A observação mais recente fornecida pela API é de {{ atual.idade_min|idade }}. Ela pode não representar o tempo agora.</div>
+  {% endif %}
+  <dl class="numeros">
+    <div><dt>Sensação</dt><dd>{{ atual['feelslike']|fmt('°C') }}</dd></div>
+    <div><dt>Umidade</dt><dd>{{ atual['humidity']|fmt('%', 0) }}</dd></div>
+    <div><dt>Vento</dt><dd>{{ atual['windspeed']|fmt('km/h', 0) }}</dd></div>
+    <div><dt>Rajada</dt><dd>{{ atual['windgust']|fmt('km/h', 0) }}</dd></div>
+    <div><dt>Índice UV</dt><dd>{{ atual['uvindex']|fmt(casas=0) }}</dd></div>
+    <div><dt>Chuva</dt><dd>{{ atual['precip']|fmt('mm') }}</dd></div>
+  </dl>
+{% else %}
+  <p class="suave">Sem condições atuais registradas.</p>
+{% endif %}
+{%- endmacro %}
+
+{% macro graficos_previsao(graficos, id, horas) -%}
+<script type="application/json" id="dados-{{ id }}">{{ graficos|safe }}</script>
+<div class="grade grade-2">
+  <div>
+    <h3>Temperatura nas próximas {{ horas }} horas</h3>
+    <div class="grafico" data-grafico="temperatura-horas" data-fonte="dados-{{ id }}"><p class="grafico-vazio">Carregando o gráfico…</p></div>
+  </div>
+  <div>
+    <h3>Chuva por hora (mm)</h3>
+    <div class="grafico" data-grafico="chuva-horas" data-fonte="dados-{{ id }}"><p class="grafico-vazio">Carregando o gráfico…</p></div>
+  </div>
+</div>
+<h3>Máximas e mínimas dos próximos dias</h3>
+<ul class="legenda" aria-hidden="true"><li><span class="chave serie-2"></span>Máxima</li><li><span class="chave serie-1"></span>Mínima</li></ul>
+<div class="grafico" data-grafico="dias-minmax" data-fonte="dados-{{ id }}"><p class="grafico-vazio">Carregando o gráfico…</p></div>
+<p class="suave pequeno">Use as setas do teclado sobre um gráfico para percorrer os valores. Os mesmos dados estão nas tabelas.</p>
+{%- endmacro %}

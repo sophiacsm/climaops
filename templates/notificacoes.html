@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icone, vazio with context %}
+{% block titulo %}Notificações{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <div><h1>Notificações</h1><p class="suave">Tudo o que o {{ nome_app }} avisou a você. O envio por e-mail e outros canais segue as suas <a href="{{ url_for('notif.preferencias_tela') }}">preferências</a>.</p></div>
+  {% if lista %}<form method="post" action="{{ url_for('notif.marcar_lidas') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="secundario">Marcar todas como lidas</button></form>{% endif %}
+</div>
+<nav class="pilulas"><a href="{{ url_for('notif.central') }}" {% if not apenas %}aria-current="true"{% endif %}>Todas</a><a href="{{ url_for('notif.central', filtro='nao_lidas') }}" {% if apenas %}aria-current="true"{% endif %}>Não lidas</a></nav>
+<section class="painel">
+{% if lista %}
+  <ul class="lista">{% for n in lista %}
+    <li class="{{ 'nao-lida' if not n['lida_em'] }}">
+      <div class="principal-item">
+        <div><span class="etiqueta">{{ tipos.get(n['tipo'], n['tipo']) }}</span> {% if n['criticidade'] != 'info' %}<span class="etiqueta">{{ criticidades.get(n['criticidade']) }}</span>{% endif %}{% if not n['lida_em'] %} <span class="oculto">não lida</span>{% endif %}</div>
+        <div class="titulo-item">{{ n['titulo'] }}</div>
+        <div class="suave pequeno">{{ n['criado_em']|hora_local }}{% if n['motivo'] %} · {{ n['motivo'] }}{% endif %}</div>
+        <details><summary>Ler</summary><p style="white-space: pre-line" class="pequeno">{{ n['conteudo'] }}</p>
+          {% if n['evento_id'] %}<a href="{{ url_for('ev.detalhe', evento_id=n['evento_id']) }}">Abrir o evento</a>{% endif %}</details>
+      </div>
+      {% if not n['lida_em'] %}<form method="post" action="{{ url_for('notif.marcar_lidas') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ n['id'] }}"><button type="submit" class="secundario pequeno">Marcar como lida</button></form>{% endif %}
+    </li>{% endfor %}
+  </ul>
+{% else %}
+  {{ vazio("Nenhuma notificação" ~ (" não lida" if apenas else ""), "Quando o risco de um evento mudar, houver aviso oficial ou o boletim diário estiver ativo, as notificações aparecem aqui.", "sino") }}
+{% endif %}
+</section>
+{% if entregas %}
+<section class="painel">
+  <h2>Entregas por e-mail e outros canais</h2>
+  <div class="tabela"><table><thead><tr><th scope="col">Criada em</th><th scope="col">Canal</th><th scope="col">Assunto</th><th scope="col">Situação</th><th scope="col" class="num">Tentativas</th></tr></thead>
+  <tbody>{% for e in entregas %}<tr><td>{{ e['criado_em']|hora_local }}</td><td>{{ e['canal'] }}</td><td>{{ e['titulo'] }}</td><td>{{ status.get(e['status']) }}{% if e['status'] == 'pendente' and e['tentativas'] %} (nova tentativa programada){% endif %}</td><td class="num">{{ e['tentativas'] }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endif %}
+{% endblock %}

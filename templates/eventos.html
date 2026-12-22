@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icone, selo_risco, vazio, aviso_classificacao with context %}
+{% block titulo %}Eventos{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <div><h1>Eventos e atividades</h1><p class="suave">O risco de cada evento é reavaliado a cada atualização da previsão.</p></div>
+  <a class="botao" href="{{ url_for('ev.novo') }}">{{ icone('mais') }} Novo evento</a>
+</div>
+<nav class="abas" aria-label="Período">
+  <a href="{{ url_for('ev.lista', periodo='proximos', categoria=categoria) }}" {% if periodo != 'passados' %}aria-current="page"{% endif %}>Próximos e em andamento</a>
+  <a href="{{ url_for('ev.lista', periodo='passados', categoria=categoria) }}" {% if periodo == 'passados' %}aria-current="page"{% endif %}>Encerrados</a>
+</nav>
+<form class="filtros" method="get" action="{{ url_for('ev.lista') }}">
+  <input type="hidden" name="periodo" value="{{ periodo }}">
+  <div class="campo"><label for="categoria">Categoria</label><select id="categoria" name="categoria" data-auto><option value="">Todas</option>{% for chave, rotulo in categorias.items() %}<option value="{{ chave }}" {% if chave == categoria %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}</select></div>
+  <noscript><button type="submit" class="secundario">Filtrar</button></noscript>
+</form>
+<section class="painel">
+{% if lista %}
+  <div class="tabela"><table>
+    <thead><tr><th scope="col">Início</th><th scope="col">Evento</th><th scope="col">Localidade</th><th scope="col">Categoria</th><th scope="col">Status</th><th scope="col">Monitoramento</th><th scope="col">Risco</th></tr></thead>
+    <tbody>{% for e in lista %}
+      <tr>
+        <td>{{ e['inicio']|data_hora }}</td>
+        <td><a href="{{ url_for('ev.detalhe', evento_id=e['id']) }}"><strong>{{ e['nome'] }}</strong></a>{% if e['conta_id'] != conta.id %}<div class="suave pequeno">de {{ e['dono_nome'] }}</div>{% endif %}</td>
+        <td>{{ e['localidade_nome'] }}</td>
+        <td>{{ categorias.get(e['categoria']) }}</td>
+        <td>{{ status.get(e['status']) }}</td>
+        <td>{{ monitoramento.get(e['monitoramento']) }}</td>
+        <td>{% if e['risco_nivel'] %}{{ selo_risco(e['risco_nivel']) }}{% else %}<span class="suave">—</span>{% endif %}</td>
+      </tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {{ aviso_classificacao() }}
+{% else %}
+  {{ vazio("Nenhum evento " ~ ("encerrado" if periodo == 'passados' else "programado"), "Cadastre formaturas, treinos, entregas, serviços externos e outras atividades para acompanhar o impacto do tempo.", "calendario", url_for('ev.novo'), "Cadastrar evento") }}
+{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import vazio, atribuicao with context %}
+{% block titulo %}Histórico e precisão{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><div><h1>Histórico e precisão</h1><p class="suave">Cada versão da previsão fica guardada. A precisão compara essas versões com o que foi observado depois.</p></div></div>
+{% if not cidade %}
+<section class="painel">{{ vazio("Nenhuma cidade acompanhada", "Cadastre uma localidade para começar a guardar o histórico das previsões.", "grafico", url_for('locais.nova'), "Cadastrar localidade") }}</section>
+{% else %}
+<form class="filtros" method="get" action="{{ url_for('historico.inicio') }}">
+  <div class="campo"><label for="cidade">Cidade</label><select id="cidade" name="cidade">{% for c in cidades %}<option value="{{ c.id }}" {% if c.id == cidade.id %}selected{% endif %}>{{ c.nome }}</option>{% endfor %}</select></div>
+  <div class="campo"><label for="desde">De</label><input id="desde" name="desde" type="date" value="{{ desde }}"></div>
+  <div class="campo"><label for="ate">Até</label><input id="ate" name="ate" type="date" value="{{ ate }}"></div>
+  <button type="submit" class="secundario">Atualizar</button>
+</form>
+<div class="indicadores">
+  <div class="indicador"><span class="rotulo">Versões de previsão guardadas</span><div class="valor">{{ indicadores.versoes }}</div><span class="detalhe">{{ indicadores.dias_previstos }} dia(s) previsto(s){% if indicadores.historico_desde %} desde {{ indicadores.historico_desde|hora_local }}{% endif %}</span></div>
+  <div class="indicador"><span class="rotulo">Dias com observação</span><div class="valor">{{ indicadores.dias_observados }}</div><span class="detalhe">{% if indicadores.observacoes_desde %}{{ indicadores.observacoes_desde|data_curta }} a {{ indicadores.observacoes_ate|data_curta }}{% else %}nenhum ainda{% endif %}</span></div>
+  <div class="indicador"><span class="rotulo">Comparações no período</span><div class="valor">{{ dados.pares }}</div><span class="detalhe">previsão × observação</span></div>
+</div>
+
+<section class="painel">
+  <h2>Precisão por antecedência</h2>
+  {% if dados.pares %}
+    <div class="indicadores">
+      {% for chave, (rotulo, unidade) in variaveis.items() %}{% set g = dados.geral[chave] %}
+      <div class="indicador"><span class="rotulo">{{ rotulo }} · erro médio</span><div class="valor">{{ g.mae|fmt(unidade) }}</div><span class="detalhe">viés {{ g.vies|fmt(unidade) }} · {{ g.n }} comparação(ões)</span></div>
+      {% endfor %}
+      <div class="indicador"><span class="rotulo">Probabilidade de chuva · Brier</span><div class="valor">{{ dados.geral.chuva.brier|fmt(casas=3) }}</div><span class="detalhe">0 é perfeito · {{ dados.geral.chuva.n }} dia(s)</span></div>
+    </div>
+    <h3>Erro médio da temperatura máxima por antecedência</h3>
+    <script type="application/json" id="dados-precisao">{{ grafico|safe }}</script>
+    <div class="grafico" data-grafico="precisao" data-fonte="dados-precisao"><p class="grafico-vazio">Carregando o gráfico…</p></div>
+    <div class="tabela" style="margin-top:12px"><table>
+      <thead><tr><th scope="col" class="num">Antecedência</th><th scope="col" class="num">Dias</th><th scope="col" class="num">Erro máx. °C</th><th scope="col" class="num">Viés máx. °C</th><th scope="col" class="num">Erro mín. °C</th><th scope="col" class="num">Viés mín. °C</th><th scope="col" class="num">Erro chuva mm</th><th scope="col" class="num">Viés chuva mm</th><th scope="col" class="num">Brier</th></tr></thead>
+      <tbody>{% for l in dados.por_antecedencia %}<tr><td class="num">{{ l.antecedencia }} dia(s)</td><td class="num">{{ l.dias }}</td><td class="num">{{ l.tempmax.mae|fmt }}</td><td class="num">{{ l.tempmax.vies|fmt }}</td><td class="num">{{ l.tempmin.mae|fmt }}</td><td class="num">{{ l.tempmin.vies|fmt }}</td><td class="num">{{ l.precip.mae|fmt }}</td><td class="num">{{ l.precip.vies|fmt }}</td><td class="num">{{ l.chuva.brier|fmt(casas=3) }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="suave pequeno">Erro = média do erro absoluto (MAE). Viés = média de previsto − observado (positivo: a previsão exagerou). Brier: "dia chuvoso" é chuva observada ≥ {{ dados.limiar_chuva_mm|fmt('mm') }}. Só entram observações reais de dias encerrados; uma previsão mais nova nunca substitui a observação.</p>
+  {% else %}
+    {{ vazio("Ainda não há observações para comparar", "As observações dos dias que passaram são coletadas pelo comando --observacoes (agende uma vez por dia). Com elas, as métricas aparecem aqui.", "grafico") }}
+  {% endif %}
+</section>
+
+<section class="painel">
+  <h2>Versões da previsão de um dia</h2>
+  <form class="filtros" method="get" action="{{ url_for('historico.inicio') }}">
+    <input type="hidden" name="cidade" value="{{ cidade.id }}"><input type="hidden" name="desde" value="{{ desde }}"><input type="hidden" name="ate" value="{{ ate }}">
+    <div class="campo"><label for="dia">Dia previsto</label><select id="dia" name="dia" data-auto><option value="">Escolha…</option>{% for d in dias_com_versoes %}<option value="{{ d }}" {% if d == alvo %}selected{% endif %}>{{ d|data_curta }}</option>{% endfor %}</select></div>
+    <noscript><button type="submit" class="secundario">Ver</button></noscript>
+  </form>
+  {% if versoes %}
+    {% if versoes|length > 1 %}
+    <ul class="legenda" aria-hidden="true"><li><span class="chave serie-2"></span>Máxima</li><li><span class="chave serie-1"></span>Mínima</li></ul>
+    <script type="application/json" id="dados-versoes">{{ grafico_versoes|safe }}</script>
+    <div class="grafico" data-grafico="versoes" data-fonte="dados-versoes"></div>
+    {% endif %}
+    <div class="tabela"><table>
+      <thead><tr><th scope="col">Emitida em</th><th scope="col" class="num">Antecedência</th><th scope="col" class="num">Máx. °C</th><th scope="col" class="num">Mín. °C</th><th scope="col" class="num">Chuva mm</th><th scope="col" class="num">Prob.</th><th scope="col" class="num">Rajada km/h</th></tr></thead>
+      <tbody>{% for v in versoes %}<tr><td>{{ v['emitida_em']|hora_local }}</td><td class="num">{{ v['antecedencia_dias'] }} dia(s)</td><td class="num">{{ v['tempmax']|fmt }}</td><td class="num">{{ v['tempmin']|fmt }}</td><td class="num">{{ v['precip']|fmt }}</td><td class="num">{{ v['precipprob']|fmt('%', 0) }}</td><td class="num">{{ v['windgust']|fmt(casas=0) }}</td></tr>{% endfor %}
+      <tr><th scope="row">Observado</th><td class="num">—</td>{% if observado %}<td class="num">{{ observado['tempmax']|fmt }}</td><td class="num">{{ observado['tempmin']|fmt }}</td><td class="num">{{ observado['precip']|fmt }}</td><td class="num">—</td><td class="num">{{ observado['windgust']|fmt(casas=0) }}</td>{% else %}<td colspan="5" class="suave">ainda sem observação</td>{% endif %}</tr>
+      </tbody>
+    </table></div>
+  {% elif alvo %}<p class="suave">Nenhuma versão guardada para este dia.</p>{% endif %}
+</section>
+{{ atribuicao() }}
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='graficos.js') }}" defer></script>{% endblock %}

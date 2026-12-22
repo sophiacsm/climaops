@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar localidade' if localidade else 'Nova localidade' }}{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>{{ 'Editar localidade' if localidade else 'Nova localidade' }}</h1></div>
+<section class="painel">
+  <form class="formulario" method="post" data-carregando>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="campo"><label for="nome">Nome da localidade</label><input id="nome" name="nome" required maxlength="100" value="{{ form.get('nome', '') }}" placeholder="Escola Municipal Centro"></div>
+    <div class="campo"><label for="categoria">Categoria</label>
+      <select id="categoria" name="categoria" required><option value="">Escolha…</option>{% for chave, rotulo in categorias.items() %}<option value="{{ chave }}" {% if form.get('categoria') == chave %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}</select></div>
+    <div class="campo"><label for="cidade">Cidade</label>
+      <input id="cidade" name="cidade" required maxlength="120" value="{{ form.get('cidade', '') }}" placeholder="Juiz de Fora,BR" {% if localidade %}readonly aria-describedby="ajuda-cidade"{% endif %}>
+      <span class="ajuda" id="ajuda-cidade">{% if localidade %}Para trocar de cidade, cadastre outra localidade.{% else %}A cidade é confirmada na API de previsão (uma consulta por cidade, compartilhada).{% endif %}</span></div>
+    <div class="campo"><label for="responsavel">Responsável (opcional)</label><input id="responsavel" name="responsavel" maxlength="100" value="{{ form.get('responsavel') or '' }}"></div>
+    <div class="campo"><label for="latitude">Latitude (opcional)</label><input id="latitude" name="latitude" inputmode="decimal" value="{{ form.get('latitude') if form.get('latitude') is not none else '' }}" placeholder="-21.7642"></div>
+    <div class="campo"><label for="longitude">Longitude (opcional)</label><input id="longitude" name="longitude" inputmode="decimal" value="{{ form.get('longitude') if form.get('longitude') is not none else '' }}" placeholder="-43.3496">
+      <span class="ajuda">Sem coordenadas, usa as da cidade. Com elas, o mapa mostra o ponto exato.</span></div>
+    <div class="campo"><label for="nivel_minimo">Avisar a partir do risco</label>
+      <select id="nivel_minimo" name="nivel_minimo">{% for n in niveis %}<option value="{{ n }}" {% if form.get('nivel_minimo', 'alto') == n %}selected{% endif %}>{{ rotulos_risco[n] }}</option>{% endfor %}</select></div>
+    <div class="botoes largo"><button type="submit">Salvar</button> <a class="botao secundario" href="{{ url_for('locais.detalhe', localidade_id=localidade['id']) if localidade else url_for('locais.lista') }}">Cancelar</a></div>
+  </form>
+</section>
+{% endblock %}

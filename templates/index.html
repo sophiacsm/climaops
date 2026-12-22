@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block cabecalho %}
+  <header class="cabecalho">
+    <h1>{{ nome_app }} <span class="suave pequeno">Previsão do tempo e alertas</span></h1>
+    <form method="post" action="{{ url_for('logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="secundario">Sair</button>
+    </form>
+  </header>
+{% endblock %}
+{% block conteudo %}
+  <section class="painel" aria-labelledby="titulo-consulta">
+    <h2 id="titulo-consulta">Consultar previsão</h2>
+    <form class="campos" method="post" action="{{ url_for('consultar') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="campo">
+        <label for="cidade-consulta">Cidade</label>
+        <input id="cidade-consulta" name="cidade" required maxlength="120"
+               placeholder="Juiz de Fora,BR" value="{{ cidade_consultada }}">
+      </div>
+      <button type="submit">Consultar</button>
+    </form>
+  </section>
+
+  {% if consulta %}
+  <section class="painel" aria-labelledby="titulo-resultado">
+    <h2 id="titulo-resultado">{{ consulta.nome }}</h2>
+    <p class="suave pequeno">
+      {{ consulta.latitude|fmt(casas=4) }}, {{ consulta.longitude|fmt(casas=4) }}
+      · {{ consulta.timezone or '—' }}
+      · <a href="{{ url_for('baixar_json', nome=consulta.arquivo) }}">Baixar o JSON salvo</a>
+    </p>
+    <p class="pequeno">
+      Dados coletados em {{ consulta.coletado_em.strftime('%d/%m/%Y às %H:%M') }}
+      ({% if consulta.idade_min < 1 %}agora há pouco{% else %}há {{ consulta.idade_min }} min{% endif %}).
+    </p>
+    {% if consulta.desatualizado %}
+      <div class="mensagem aviso" role="status">
+        Atenção: estes dados têm mais de {{ consulta.idade_min // 60 }} horas e podem não refletir a previsão atual.
+      </div>
+    {% endif %}
+
+    <h3>Condições atuais{% if consulta.atual.datetime %} às {{ consulta.atual.datetime|hora }} (hora local da cidade){% endif %}</h3>
+    <p class="condicao">{{ consulta.atual.icon|icone }} {{ consulta.atual.conditions or '—' }}</p>
+    <dl class="numeros">
+      <div><dt>Temperatura</dt><dd>{{ consulta.atual.temp|fmt('°C') }}</dd></div>
+      <div><dt>Sensação</dt><dd>{{ consulta.atual.feelslike|fmt('°C') }}</dd></div>
+      <div><dt>Umidade</dt><dd>{{ consulta.atual.humidity|fmt('%', 0) }}</dd></div>
+      <div><dt>Vento</dt><dd>{{ consulta.atual.windspeed|fmt('km/h') }}</dd></div>
+      <div><dt>Rajada</dt><dd>{{ consulta.atual.windgust|fmt('km/h') }}</dd></div>
+      <div><dt>Índice UV</dt><dd>{{ consulta.atual.uvindex|fmt(casas=0) }}</dd></div>
+      <div><dt>Nascer do sol</dt><dd>{{ consulta.atual.sunrise|hora }}</dd></div>
+      <div><dt>Pôr do sol</dt><dd>{{ consulta.atual.sunset|hora }}</dd></div>
+    </dl>
+
+    <h3>Hoje</h3>
+    {% if consulta.hoje %}
+      <p>{{ consulta.hoje.description or 'Descrição não disponível.' }}</p>
+    {% else %}
+      <p class="suave">A previsão de hoje não está nestes dados. Consulte de novo para atualizar.</p>
+    {% endif %}
+
+    <h3>Alertas ativos</h3>
+    {% if consulta.alertas %}
+      <ul class="alertas">
+        {% for alerta in consulta.alertas %}
+          <li class="{{ 'oficial' if alerta.oficial }}">
+            {% if alerta.oficial %}
+              <span class="rotulo">Aviso oficial{% if alerta.link %} · origem: {{ alerta.link|origem }}{% endif %}</span><br>
+            {% else %}
+              <span class="rotulo">Alerta calculado pelo sistema · não é aviso oficial</span><br>
+            {% endif %}
+            <strong>{{ alerta.titulo }}</strong> <span class="suave pequeno">({{ alerta.periodo }})</span><br>
+            {{ alerta.mensagem }}
+            {% if alerta.link %}<a href="{{ alerta.link }}" rel="noopener noreferrer" target="_blank">Mais informações</a>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="suave">Nenhum alerta ativo.</p>
+    {% endif %}
+    <p class="suave pequeno">{{ aviso_orgaos }}</p>
+
+    <h3>Previsão de {{ consulta.dias|length }} dias</h3>
+    <div class="tabela" tabindex="0" role="region" aria-label="Previsão diária">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Data</th>
+            <th scope="col">Condição</th>
+            <th scope="col" class="num">Máx. °C</th>
+            <th scope="col" class="num">Mín. °C</th>
+            <th scope="col" class="num">Média °C</th>
+            <th scope="col" class="num">Sensação °C</th>
+            <th scope="col" class="num">Umidade</th>
+            <th scope="col" class="num">Chuva mm</th>
+            <th scope="col" class="num">Prob.</th>
+            <th scope="col">Tipo</th>
+            <th scope="col" class="num">Vento km/h</th>
+            <th scope="col" class="num">Rajada km/h</th>
+            <th scope="col" class="num">UV</th>
+            <th scope="col" class="num">Risco</th>
+            <th scope="col">Sol</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for dia in consulta.dias %}
+          <tr>
+            <td>{{ dia.datetime|data_curta }}</td>
+            <td class="condicoes">{{ dia.icon|icone }} {{ dia.conditions or '—' }}</td>
+            <td class="num">{{ dia.tempmax|fmt }}</td>
+            <td class="num">{{ dia.tempmin|fmt }}</td>
+            <td class="num">{{ dia.temp|fmt }}</td>
+            <td class="num">{{ dia.feelslike|fmt }}</td>
+            <td class="num">{{ dia.humidity|fmt('%', 0) }}</td>
+            <td class="num">{{ dia.precip|fmt }}</td>
+            <td class="num">{{ dia.precipprob|fmt('%', 0) }}</td>
+            <td>{{ dia.preciptype|tipo_precipitacao }}</td>
+            <td class="num">{{ dia.windspeed|fmt }}</td>
+            <td class="num">{{ dia.windgust|fmt }}</td>
+            <td class="num">{{ dia.uvindex|fmt(casas=0) }}</td>
+            <td class="num">{{ dia.severerisk|fmt(casas=0) }}</td>
+            <td>{{ dia.sunrise|hora }} – {{ dia.sunset|hora }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="atribuicao"><a href="{{ atribuicao_url }}">{{ atribuicao_texto }}</a></p>
+  </section>
+  {% endif %}
+
+  <section class="painel" id="usuarios" aria-labelledby="titulo-cadastro">
+    <h2 id="titulo-cadastro">Receber alertas por e-mail</h2>
+    <form class="campos" method="post" action="{{ url_for('cadastrar') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="campo">
+        <label for="nome">Nome</label>
+        <input id="nome" name="nome" required maxlength="100" autocomplete="name" value="{{ cadastro.get('nome', '') }}">
+      </div>
+      <div class="campo">
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" required maxlength="254" autocomplete="email" value="{{ cadastro.get('email', '') }}">
+      </div>
+      <div class="campo">
+        <label for="cidade-cadastro">Cidade</label>
+        <input id="cidade-cadastro" name="cidade" required maxlength="120"
+               placeholder="Juiz de Fora,BR" value="{{ cadastro.get('cidade', '') }}">
+      </div>
+      <button type="submit">Cadastrar</button>
+    </form>
+
+    <h3>Usuários cadastrados ({{ usuarios|length }})</h3>
+    {% if usuarios %}
+      <div class="tabela">
+        <table>
+          <thead>
+            <tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">Cidade</th><th scope="col">Situação</th><th scope="col">Ações</th></tr>
+          </thead>
+          <tbody>
+            {% for usuario in usuarios %}
+            <tr>
+              <td>{{ usuario['nome'] }}</td>
+              <td>{{ usuario['email'] }}</td>
+              <td>{{ usuario['cidade'] }}</td>
+              <td>
+                {% if usuario['confirmado_em'] %}
+                  <span class="situacao confirmado">Confirmado</span>
+                {% else %}
+                  <span class="situacao pendente">Aguardando confirmação</span>
+                {% endif %}
+              </td>
+              <td class="acoes">
+                {% if not usuario['confirmado_em'] %}
+                <form method="post" action="{{ url_for('reenviar', usuario_id=usuario['id']) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="secundario">Reenviar</button>
+                </form>
+                {% endif %}
+                <form method="post" action="{{ url_for('remover', usuario_id=usuario['id']) }}"
+                      data-confirmar="Remover este usuário?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="perigo">Remover</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="suave">Ninguém cadastrado ainda.</p>
+    {% endif %}
+  </section>
+
+  <p class="atribuicao"><a href="{{ atribuicao_url }}">{{ atribuicao_texto }}</a></p>
+{% endblock %}

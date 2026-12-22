@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icone, vazio, situacao_coleta, condicoes_atuais, graficos_previsao, tabela_horas, tabela_dias, atribuicao with context %}
+{% block titulo %}Previsão{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <div><h1>Previsão</h1><p class="suave">Por hora e para os próximos 3, 7 e 15 dias.</p></div>
+</div>
+
+<section class="painel" aria-labelledby="titulo-consulta">
+  <h2 id="titulo-consulta">Consultar previsão</h2>
+  <form class="campos" method="post" action="{{ url_for('consultar') }}" data-carregando>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="campo">
+      <label for="cidade-consulta">Cidade</label>
+      <input id="cidade-consulta" name="cidade" required maxlength="120" placeholder="Juiz de Fora,BR" value="{{ cidade_consultada }}">
+    </div>
+    <button type="submit">Consultar</button>
+  </form>
+  <p class="suave pequeno">A consulta avulsa usa os dados salvos há menos de 60 minutos, quando houver, para economizar a cota da API.</p>
+</section>
+
+{% if consulta %}
+  {% include "_consulta.html" %}
+{% elif not localidade %}
+  <section class="painel">{{ vazio("Nenhuma localidade monitorada", "Cadastre uma localidade para ver a previsão hora a hora e por período, ou consulte uma cidade acima.", "nuvem", url_for('locais.nova'), "Cadastrar localidade") }}</section>
+{% else %}
+<section class="painel">
+  <div class="painel-cabecalho">
+    <h2>{{ localidade['nome'] }} <span class="suave pequeno">{{ localidade['cidade_nome'] }}</span></h2>
+    {% if visiveis|length > 1 %}
+    <form method="get" class="filtros" action="{{ url_for('painel.previsao') }}">
+      <input type="hidden" name="aba" value="{{ aba }}">
+      <div class="campo"><label for="localidade">Localidade</label>
+        <select id="localidade" name="localidade" data-auto>{% for l in visiveis %}<option value="{{ l['id'] }}" {% if l['id'] == localidade['id'] %}selected{% endif %}>{{ l['nome'] }}</option>{% endfor %}</select></div>
+      <noscript><button type="submit" class="secundario">Ver</button></noscript>
+    </form>
+    {% endif %}
+  </div>
+  {{ situacao_coleta(detalhe) }}
+  <nav class="abas" aria-label="Período da previsão">
+    {% for chave, rotulo in abas.items() %}
+      <a href="{{ url_for('painel.previsao', localidade=localidade['id'], aba=chave) }}" {% if chave == aba %}aria-current="page"{% endif %}>{{ rotulo }}</a>
+    {% endfor %}
+  </nav>
+  {% if aba == 'horas' %}
+    {% if not detalhe.desatualizado %}{{ condicoes_atuais(detalhe.atual) }}{% endif %}
+    {% if detalhe.horas %}
+      {{ graficos_previsao(graficos, 'previsao', 48) }}
+      <h3>Hora a hora</h3>
+      {{ tabela_horas(detalhe.horas) }}
+    {% else %}
+      {{ vazio("Sem previsão por hora para as próximas horas", "A previsão hora a hora é gravada a cada atualização. Ela aparece aqui após a próxima coleta.", "relogio") }}
+    {% endif %}
+  {% else %}
+    {% set dias = detalhe.dias15[:aba|int] %}
+    {% if dias %}
+      {% if dias|length < aba|int %}<div class="mensagem info">Há previsão gravada para {{ dias|length }} de {{ aba }} dias. Nenhuma estimativa é inventada para os dias seguintes.</div>{% endif %}
+      {{ tabela_dias(dias) }}
+    {% else %}
+      {{ vazio("Sem previsão diária gravada a partir de hoje", "", "calendario") }}
+    {% endif %}
+  {% endif %}
+  {{ atribuicao() }}
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='graficos.js') }}" defer></script>{% endblock %}

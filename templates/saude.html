@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block titulo %}Saúde do sistema{% endblock %}
+{% block conteudo %}
+  <div class="cabecalho"><h1>Saúde do sistema</h1></div>
+  {% include "admin/_abas.html" %}
+  <section class="painel" aria-labelledby="titulo-estado">
+    <h2 id="titulo-estado">Estado geral</h2>
+    <p>
+      <span class="estado {{ rel.status }}">{{ rel.rotulo }}</span>
+      <span class="suave pequeno">· verificado em {{ rel.verificado_em|hora_local }} · versão {{ rel.versao }}</span>
+    </p>
+    {% if rel.problemas %}
+      <ul>
+        {% for problema in rel.problemas %}<li>{{ problema }}</li>{% endfor %}
+      </ul>
+    {% else %}
+      <p class="suave">Nenhum problema identificado.</p>
+    {% endif %}
+  </section>
+
+  {% if rel.banco %}
+  <section class="painel" aria-labelledby="titulo-operacao">
+    <h2 id="titulo-operacao">Operação</h2>
+    <dl class="numeros">
+      {% set ultima = rel.execucoes.ultima_lote %}
+      {% set sucesso = rel.execucoes.ultima_lote_sucesso %}
+      <div><dt>Última atualização (--todas)</dt><dd>{{ ultima.iniciada_em|hora_local if ultima else '—' }}</dd></div>
+      <div><dt>Status da última</dt><dd>{{ ultima.status if ultima else '—' }}</dd></div>
+      <div><dt>Última bem-sucedida</dt><dd>{{ sucesso.iniciada_em|hora_local if sucesso else '—' }}</dd></div>
+      <div><dt>Falhas em 24 h</dt><dd>{{ rel.execucoes.falhas_24h }}</dd></div>
+      <div><dt>Requisições à API hoje</dt><dd>{{ rel.api.hoje.requisicoes }}{% if rel.api.limite_diario %} de {{ rel.api.limite_diario }}{% endif %}</dd></div>
+      <div><dt>Usos do cache hoje</dt><dd>{{ rel.api.hoje.usos_cache }}</dd></div>
+      <div><dt>Aproveitamento do cache</dt><dd>{{ '%.0f%%'|format(rel.api.hoje.taxa_cache * 100) if rel.api.hoje.taxa_cache is not none else '—' }}</dd></div>
+      <div><dt>API suspensa até</dt><dd>{{ rel.api.suspensa_ate|hora_local if rel.api.suspensa_ate else 'não' }}</dd></div>
+      <div><dt>Alertas registrados em 24 h</dt><dd>{{ rel.banco.alertas_24h }}</dd></div>
+      <div><dt>E-mail</dt><dd>{{ 'SMTP' if rel.email.modo == 'smtp' else 'Simulação' }}</dd></div>
+      <div><dt>Banco</dt><dd>{{ (rel.banco.tamanho_bytes / 1024)|round|int }} KB · v{{ rel.banco.versao_esquema }}</dd></div>
+      <div><dt>Último backup</dt><dd>{{ rel.backup.ultimo or 'nenhum' }}</dd></div>
+      <div><dt>Disco livre</dt><dd>{{ rel.disco.livre_mb ~ ' MB' if rel.disco.livre_mb is not none else '—' }}</dd></div>
+    </dl>
+  </section>
+
+  <section class="painel" aria-labelledby="titulo-dados">
+    <h2 id="titulo-dados">Atualidade dos dados</h2>
+    {% if rel.dados %}
+      <div class="tabela">
+        <table>
+          <thead><tr><th scope="col">Cidade</th><th scope="col">Última coleta</th><th scope="col">Situação</th></tr></thead>
+          <tbody>
+          {% for item in rel.dados %}
+            <tr>
+              <td>{{ item.cidade }}</td>
+              <td>{{ item.ultima_coleta|hora_local if item.ultima_coleta else 'nunca' }}</td>
+              <td>{{ 'Desatualizada' if item.desatualizada else 'Atualizada' }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="suave">Nenhuma cidade com usuários confirmados.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+{% endblock %}

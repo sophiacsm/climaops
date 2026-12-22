@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icone, selo_risco, vazio, situacao_coleta, condicoes_atuais, graficos_previsao, aviso_classificacao, atribuicao with context %}
+{% block titulo %}Painel{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <div>
+    <h1>Painel</h1>
+    <p class="suave">Como a previsão pode afetar as atividades que você acompanha.</p>
+  </div>
+  {% if visiveis|length > 1 %}
+  <form class="filtros" method="get" action="{{ url_for('painel.inicio') }}">
+    <div class="campo">
+      <label for="localidade">Localidade</label>
+      <select id="localidade" name="localidade" data-auto>
+        {% for l in visiveis %}<option value="{{ l['id'] }}" {% if localidade and l['id'] == localidade['id'] %}selected{% endif %}>{{ '★ ' if l['favorita'] }}{{ l['nome'] }}</option>{% endfor %}
+      </select>
+    </div>
+    <noscript><button type="submit" class="secundario">Ver</button></noscript>
+  </form>
+  {% endif %}
+</div>
+
+<div class="indicadores">
+  <a class="indicador" href="{{ url_for('ev.lista') }}">
+    <span class="rotulo">{{ icone('calendario') }} Eventos nos próximos 7 dias</span>
+    <div class="valor">{{ total_proximos }}</div>
+    <span class="detalhe">{{ contagem['critico'] + contagem['alto'] }} com risco alto ou crítico</span>
+  </a>
+  <a class="indicador" href="{{ url_for('painel.riscos', nivel='critico') }}">
+    <span class="rotulo">{{ selo_risco('critico') }}</span>
+    <div class="valor">{{ contagem['critico'] }}</div><span class="detalhe">eventos</span>
+  </a>
+  <a class="indicador" href="{{ url_for('painel.riscos', nivel='alto') }}">
+    <span class="rotulo">{{ selo_risco('alto') }}</span>
+    <div class="valor">{{ contagem['alto'] }}</div><span class="detalhe">eventos</span>
+  </a>
+  <a class="indicador" href="{{ url_for('painel.avisos') }}">
+    <span class="rotulo">{{ icone('alerta') }} Avisos oficiais vigentes</span>
+    <div class="valor">{{ avisos|length }}</div><span class="detalhe">nas cidades acompanhadas</span>
+  </a>
+  {% if localidade and detalhe.hoje %}
+  <div class="indicador">
+    <span class="rotulo">{{ icone('gota') }} Chuva hoje</span>
+    <div class="valor">{{ detalhe.hoje['precipprob']|fmt('%', 0) }}</div>
+    <span class="detalhe">{{ detalhe.hoje['precip']|fmt('mm') }} previstos</span>
+  </div>
+  {% endif %}
+</div>
+
+{% if not localidade %}
+  <section class="painel">
+    {{ vazio("Nenhuma localidade monitorada ainda", "Cadastre os locais das suas atividades — escola, empresa, local de evento — para acompanhar a previsão e os riscos.", "local", url_for('locais.nova'), "Cadastrar localidade") }}
+  </section>
+{% else %}
+<div class="grade grade-2">
+  <section class="painel" aria-labelledby="titulo-agora">
+    <div class="painel-cabecalho">
+      <h2 id="titulo-agora">{{ localidade['nome'] }} <span class="suave pequeno">{{ localidade['cidade_nome'] }}</span></h2>
+      <a class="pequeno" href="{{ url_for('locais.detalhe', localidade_id=localidade['id']) }}">Detalhes</a>
+    </div>
+    {{ situacao_coleta(detalhe) }}
+    {% if not detalhe.desatualizado %}
+      {{ condicoes_atuais(detalhe.atual) }}
+    {% else %}
+      <p class="suave">As condições atuais não são exibidas porque os dados estão desatualizados.</p>
+    {% endif %}
+    <h3>Hoje</h3>
+    {% if detalhe.hoje %}
+      <p>{{ detalhe.hoje['description'] or detalhe.hoje['conditions'] or 'Descrição não disponível.' }}</p>
+      <p class="pequeno">Máx. {{ detalhe.hoje['tempmax']|fmt('°C') }} · mín. {{ detalhe.hoje['tempmin']|fmt('°C') }} · rajadas até {{ detalhe.hoje['windgust']|fmt('km/h', 0) }} · UV {{ detalhe.hoje['uvindex']|fmt(casas=0) }}</p>
+    {% else %}
+      <p class="suave">A previsão de hoje não está nos dados gravados.</p>
+    {% endif %}
+  </section>
+
+  <section class="painel" aria-labelledby="titulo-proximos">
+    <div class="painel-cabecalho">
+      <h2 id="titulo-proximos">Próximos eventos</h2>
+      <a class="botao pequeno secundario" href="{{ url_for('ev.novo') }}">{{ icone('mais') }} Novo evento</a>
+    </div>
+    {% if proximos %}
+      <ul class="lista">
+        {% for e in proximos %}
+        <li>
+          <div class="principal-item">
+            <a class="titulo-item" href="{{ url_for('ev.detalhe', evento_id=e['id']) }}">{{ e['nome'] }}</a>
+            <div class="suave pequeno">{{ e['inicio']|data_hora }} · {{ e['localidade_nome'] }}</div>
+          </div>
+          {% if e['risco_nivel'] %}{{ selo_risco(e['risco_nivel']) }}{% else %}<span class="etiqueta">{{ 'Aguardando previsão' if e['monitoramento'] == 'aguardando_dados' else 'Sem classificação' }}</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {{ aviso_classificacao() }}
+    {% else %}
+      {{ vazio("Nenhum evento nos próximos 7 dias", "", "calendario") }}
+    {% endif %}
+  </section>
+</div>
+
+{% if not detalhe.desatualizado %}
+<section class="painel" aria-labelledby="titulo-graficos">
+  <h2 id="titulo-graficos">Previsão</h2>
+  {{ graficos_previsao(graficos, 'painel', 24) }}
+  <details><summary>Ver os dados em tabela</summary>{% from "_macros.html" import tabela_horas, tabela_dias with context %}{{ tabela_horas(detalhe.horas[:24]) }}{{ tabela_dias(detalhe.dias15) }}</details>
+  {{ atribuicao() }}
+</section>
+{% endif %}
+{% endif %}
+
+<div class="grade grade-2">
+  <section class="painel" aria-labelledby="titulo-avisos">
+    <h2 id="titulo-avisos">{{ icone('alerta') }} Avisos oficiais vigentes</h2>
+    {% if avisos %}
+      <ul class="alertas">
+        {% for a in avisos %}
+          <li class="oficial">
+            <span class="rotulo">Aviso oficial · origem: {{ a['link']|origem }} · {{ a['cidade_nome'] }}</span><br>
+            <strong>{{ a['evento'] or a['titulo'] }}</strong>
+            <span class="suave pequeno">até {{ a['fim']|data_hora }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+      <p class="suave pequeno">{{ aviso_orgaos }}</p>
+    {% else %}
+      <p class="suave">Nenhum aviso oficial vigente para as cidades acompanhadas.</p>
+    {% endif %}
+  </section>
+  <section class="painel" aria-labelledby="titulo-notif">
+    <div class="painel-cabecalho"><h2 id="titulo-notif">{{ icone('sino') }} Notificações recentes</h2><a class="pequeno" href="{{ url_for('notif.central') }}">Ver todas</a></div>
+    {% if recentes %}
+      <ul class="lista">
+        {% for n in recentes %}
+          <li class="{{ 'nao-lida' if not n['lida_em'] }}"><div class="principal-item"><span class="titulo-item">{{ n['titulo'] }}</span><div class="suave pequeno">{{ n['criado_em']|hora_local }}</div></div></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="suave">Nenhuma notificação ainda.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='graficos.js') }}" defer></script>{% endblock %}

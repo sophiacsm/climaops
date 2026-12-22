@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import vazio with context %}
+{% block titulo %}{{ 'Editar evento' if evento else 'Novo evento' }}{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>{{ 'Editar evento' if evento else 'Novo evento' }}</h1></div>
+<section class="painel">
+{% if not opcoes %}
+  {{ vazio("Cadastre uma localidade antes", "Todo evento acontece numa localidade monitorada.", "local", url_for('locais.nova'), "Cadastrar localidade") }}
+{% else %}
+  <form class="formulario" method="post" data-carregando>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="campo largo"><label for="nome">Nome do evento</label><input id="nome" name="nome" required maxlength="120" value="{{ form.get('nome', '') }}"></div>
+    <div class="campo"><label for="categoria">Categoria</label><select id="categoria" name="categoria" required><option value="">Escolha…</option>{% for chave, rotulo in categorias.items() %}<option value="{{ chave }}" {% if form.get('categoria') == chave %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}</select></div>
+    <div class="campo"><label for="localidade_id">Localidade</label><select id="localidade_id" name="localidade_id" required>{% for l in opcoes %}<option value="{{ l['id'] }}" {% if form.get('localidade_id')|string == l['id']|string %}selected{% endif %}>{{ l['nome'] }} — {{ l['cidade_nome'] }}</option>{% endfor %}</select></div>
+    <div class="campo"><label for="ambiente">Ambiente</label><select id="ambiente" name="ambiente" required>{% for chave, rotulo in ambientes.items() %}<option value="{{ chave }}" {% if form.get('ambiente') == chave %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}</select>
+      <span class="ajuda">Ambientes internos toleram mais chuva e vento; o UV não conta.</span></div>
+    <div class="campo"><label for="data_inicio">Data de início</label><input id="data_inicio" name="data_inicio" type="date" required value="{{ form.get('data_inicio', '') }}"></div>
+    <div class="campo"><label for="hora_inicio">Hora de início</label><input id="hora_inicio" name="hora_inicio" type="time" required value="{{ form.get('hora_inicio', '') }}"></div>
+    <div class="campo"><label for="data_fim">Data de término</label><input id="data_fim" name="data_fim" type="date" value="{{ form.get('data_fim', '') }}"><span class="ajuda">Em branco: o mesmo dia do início.</span></div>
+    <div class="campo"><label for="hora_fim">Hora de término</label><input id="hora_fim" name="hora_fim" type="time" required value="{{ form.get('hora_fim', '') }}"><span class="ajuda">Horário local da cidade.</span></div>
+    <div class="campo"><label for="status">Status</label><select id="status" name="status">{% for chave, rotulo in status.items() %}<option value="{{ chave }}" {% if form.get('status', 'planejado') == chave %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}</select></div>
+    <div class="campo"><label for="participantes">Participantes (estimativa)</label><input id="participantes" name="participantes" inputmode="numeric" value="{{ form.get('participantes') or '' }}"></div>
+    <div class="campo"><label for="responsavel">Responsável</label><input id="responsavel" name="responsavel" maxlength="100" value="{{ form.get('responsavel') or '' }}"></div>
+    <div class="campo"><label for="endereco">Endereço</label><input id="endereco" name="endereco" maxlength="200" value="{{ form.get('endereco') or '' }}"></div>
+    <div class="campo largo"><label for="emails">E-mails dos responsáveis</label><input id="emails" name="emails" maxlength="2600" value="{{ form.get('emails') or '' }}" placeholder="coordenacao@escola.br, diretoria@escola.br" aria-describedby="ajuda-emails">
+      <span class="ajuda" id="ajuda-emails">Separados por vírgula, até 10. Cada pessoa recebe antes um pedido de confirmação e só depois os avisos.</span></div>
+    <div class="campo largo"><label for="descricao">Descrição</label><textarea id="descricao" name="descricao" maxlength="2000">{{ form.get('descricao') or '' }}</textarea></div>
+    <div class="campo largo"><label for="plano_contingencia">Plano de contingência</label><textarea id="plano_contingencia" name="plano_contingencia" maxlength="2000" placeholder="Ex.: transferir para o ginásio se houver chuva forte.">{{ form.get('plano_contingencia') or '' }}</textarea></div>
+    <div class="campo largo"><label for="observacoes">Observações</label><textarea id="observacoes" name="observacoes" maxlength="2000">{{ form.get('observacoes') or '' }}</textarea></div>
+    <fieldset class="largo"><legend>Notificações deste evento</legend>
+      <div class="campo"><label for="nivel_minimo">Avisar a partir do risco</label><select id="nivel_minimo" name="nivel_minimo">{% for n in niveis %}<option value="{{ n }}" {% if form.get('nivel_minimo', 'alto') == n %}selected{% endif %}>{{ rotulos_risco[n] }}</option>{% endfor %}</select></div>
+      <label style="font-weight:400; display:flex; gap:6px; margin-top:8px"><input type="checkbox" name="notificar_reducao" value="1" {% if form.get('notificar_reducao') %}checked{% endif %}> Avisar também quando o risco diminuir</label>
+    </fieldset>
+    <div class="botoes largo"><button type="submit">Salvar evento</button> <a class="botao secundario" href="{{ url_for('ev.detalhe', evento_id=evento['id']) if evento else url_for('ev.lista') }}">Cancelar</a></div>
+  </form>
+{% endif %}
+</section>
+{% endblock %}

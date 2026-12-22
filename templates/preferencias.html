@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block titulo %}Preferências{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><div><h1>Preferências</h1><p class="suave">Perfil de uso, canais, tipos de aviso, horário de silêncio e boletim diário.</p></div></div>
+<form method="post" action="{{ url_for('notif.salvar_preferencias') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="grade grade-2">
+<section class="painel">
+  <h2>Perfil de uso</h2>
+  <p class="suave pequeno">O perfil define valores iniciais. As escolhas abaixo personalizam o perfil{% if personalizado %} (você já personalizou){% endif %}.</p>
+  <div class="campo"><label for="perfil_uso">Perfil</label><select id="perfil_uso" name="perfil_uso">{% for p in perfis %}<option value="{{ p['codigo'] }}" {% if p['codigo'] == conta.perfil_uso %}selected{% endif %}>{{ p['nome'] }} — {{ p['descricao'] }}</option>{% endfor %}</select></div>
+  <div class="campo" style="margin-top:12px"><label for="nivel_minimo">Avisar a partir do risco</label><select id="nivel_minimo" name="nivel_minimo">{% for n in niveis %}<option value="{{ n }}" {% if prefs.nivel_minimo == n %}selected{% endif %}>{{ rotulos_risco[n] }}</option>{% endfor %}</select>
+    <span class="ajuda">Cada evento tem também o seu próprio nível mínimo.</span></div>
+  <fieldset style="margin-top:12px"><legend>Canais</legend>
+    <div class="opcoes">
+      <label><input type="checkbox" checked disabled> {{ canais['app'] }} (sempre)</label>
+      <label><input type="checkbox" name="canais" value="email" {% if 'email' in prefs.canais and conta.receber_email %}checked{% endif %}> E-mail para {{ conta.email }}</label>
+      <label><input type="checkbox" name="canais" value="telegram" {% if 'telegram' in prefs.canais %}checked{% endif %} {% if not telegram %}disabled{% endif %}> Telegram{% if not telegram %} (não configurado no servidor){% endif %}</label>
+      <label><input type="checkbox" name="canais" value="webhook" {% if 'webhook' in prefs.canais %}checked{% endif %}> Webhooks cadastrados</label>
+    </div>
+    <p class="suave pequeno">Marcar o e-mail registra o seu consentimento, com data. Todo e-mail traz um link para parar de receber.</p>
+    {% if telegram %}<div class="campo"><label for="telegram_chat_id">Identificador do chat no Telegram</label><input id="telegram_chat_id" name="telegram_chat_id" inputmode="numeric" value="{{ prefs.telegram_chat_id or '' }}"><span class="ajuda">Envie uma mensagem ao bot do {{ nome_app }} e peça o identificador ao administrador.</span></div>{% endif %}
+  </fieldset>
+</section>
+<section class="painel">
+  <h2>O que avisar</h2>
+  <fieldset><legend>Tipos de notificação</legend><div class="opcoes">{% for chave, rotulo in tipos.items() %}{% if chave not in ('operacional', 'confirmacao', 'falha_monitoramento') %}<label><input type="checkbox" name="tipos" value="{{ chave }}" {% if chave in prefs.tipos %}checked{% endif %}> {{ rotulo }}</label>{% endif %}{% endfor %}</div>
+    <p class="suave pequeno">Alertas operacionais e falhas de monitoramento sempre aparecem na central.</p></fieldset>
+  <fieldset style="margin-top:12px"><legend>Fatores de interesse</legend><div class="opcoes">{% for chave, f in fatores.items() %}<label><input type="checkbox" name="fatores" value="{{ chave }}" {% if chave in prefs.fatores %}checked{% endif %}> {{ f.rotulo }}</label>{% endfor %}</div>
+    <p class="suave pequeno">Destaca estes fatores no seu perfil. A classificação dos eventos usa sempre todos os fatores ativos nas regras.</p></fieldset>
+  <fieldset style="margin-top:12px"><legend>Horário de silêncio</legend>
+    <div class="campos"><div class="campo"><label for="silencio_inicio">De</label><input id="silencio_inicio" name="silencio_inicio" type="time" value="{{ prefs.silencio.inicio if prefs.silencio else '' }}"></div>
+    <div class="campo"><label for="silencio_fim">Até</label><input id="silencio_fim" name="silencio_fim" type="time" value="{{ prefs.silencio.fim if prefs.silencio else '' }}"></div></div>
+    <p class="suave pequeno">Nesse período, e-mails e mensagens esperam o fim do silêncio. Riscos críticos são enviados mesmo assim.</p></fieldset>
+</section>
+<section class="painel">
+  <h2>Boletim diário</h2>
+  <label style="display:flex; gap:6px; font-weight:400"><input type="checkbox" name="boletim_ativo" value="1" {% if prefs.boletim.ativo %}checked{% endif %}> Receber um resumo diário da previsão e dos eventos próximos</label>
+  <div class="campo" style="margin-top:10px"><label for="boletim_horario">Horário</label><input id="boletim_horario" name="boletim_horario" type="time" value="{{ prefs.boletim.horario or '07:00' }}"></div>
+  {% if locais %}<fieldset style="margin-top:12px"><legend>Localidades do boletim</legend><div class="opcoes">{% for l in locais %}<label><input type="checkbox" name="boletim_localidades" value="{{ l['id'] }}" {% if l['id'] in prefs.boletim.localidades %}checked{% endif %}> {{ l['nome'] }}</label>{% endfor %}</div>
+    <p class="suave pequeno">Sem nenhuma marcada, entram as favoritas (ou as cinco primeiras).</p></fieldset>{% endif %}
+</section>
+</div>
+<div class="botoes" style="margin-top:18px"><button type="submit">Salvar preferências</button> <button type="submit" name="restaurar" value="1" class="secundario">Restaurar padrões do perfil</button></div>
+</form>
+
+<section class="painel" id="webhooks" style="margin-top:18px">
+  <h2>Webhooks</h2>
+  <p class="suave pequeno">O {{ nome_app }} envia um POST em JSON para cada notificação, com a assinatura HMAC-SHA256 do corpo no cabeçalho <code>X-ClimaOps-Assinatura</code> (sha256=…), calculada com o segredo do webhook. Só endereços https://.</p>
+  {% if segredo %}<div class="mensagem aviso">Segredo do novo webhook (mostrado só agora):</div><p class="segredo" id="segredo-webhook">{{ segredo }}</p><button type="button" class="secundario pequeno" data-copiar="segredo-webhook">Copiar</button>{% endif %}
+  {% if webhooks %}<ul class="lista">{% for w in webhooks %}<li><div class="principal-item"><span class="titulo-item">{{ w['nome'] }}</span><div class="suave pequeno">{{ w['url'] }}</div></div>
+    <form method="post" action="{{ url_for('notif.webhooks') }}" data-confirmar="Remover este webhook?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="acao" value="remover"><input type="hidden" name="id" value="{{ w['id'] }}"><button type="submit" class="perigo pequeno">Remover</button></form></li>{% endfor %}</ul>{% endif %}
+  <form class="campos" method="post" action="{{ url_for('notif.webhooks') }}" style="margin-top:10px">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="campo"><label for="nome-webhook">Nome</label><input id="nome-webhook" name="nome" maxlength="60" placeholder="Sistema da escola"></div>
+    <div class="campo"><label for="url-webhook">URL</label><input id="url-webhook" name="url" type="url" required maxlength="500" placeholder="https://exemplo.com/climaops"></div>
+    <button type="submit" class="secundario">Adicionar webhook</button>
+  </form>
+</section>
+{% endblock %}
